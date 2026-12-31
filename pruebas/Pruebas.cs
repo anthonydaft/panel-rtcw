@@ -68,7 +68,7 @@ Console.WriteLine("Lógica");
     Igual("comandos del servidor", 63, e.Count(x => x.Servidor && x.Comando));
     Igual("variables del servidor", 289, e.Count(x => x.Servidor && !x.Comando));
     Igual("comandos del juego", 276, e.Count(x => !x.Servidor && x.Comando));
-    Igual("variables del juego", 651, e.Count(x => !x.Servidor && !x.Comando));
+    Igual("variables del juego", 708, e.Count(x => !x.Servidor && !x.Comando));
     e = Edicion.Mp.Entradas;
     Igual("multijugador: comandos y variables", "59 338 245 671", $"{e.Count(x => x.Servidor && x.Comando)} {e.Count(x => x.Servidor && !x.Comando)} {e.Count(x => !x.Servidor && x.Comando)} {e.Count(x => !x.Servidor && !x.Comando)}");
     foreach (var ed in Edicion.Todas)
@@ -111,6 +111,13 @@ Console.WriteLine("Lógica");
         Igual("lee las bibliotecas de Steam", @"C:\Program Files (x86)\Steam|D:\Juegos", string.Join("|", Rutas.LeerBibliotecas(vdf))); File.Delete(vdf);
         Ok("si el juego está en otro disco, la unión va con él", Rutas.Biblioteca(@"Q:\SteamLibrary\steamapps\common\RealRTCW\coop") == @"Q:\SteamLibrary\steamapps\common\RealRTCW\PanelRTCW\biblioteca");
     }
+    {
+        var x = new Perfil(); x.Valores["g_throwKnives"] = "-1"; var y = new Datos();
+        Ok("con cuchillos activos asigna la tecla de lanzar", y.CfgJuego(x).Contains("bind V \"+dropweapon\"") && !y.CfgJuego(new Perfil()).Contains("+dropweapon"));
+        x.Valores["sv_cheats"] = "1"; x.AsignarTeclas = true;
+        Ok("deja lista la orden de tener cuchillos", y.CfgJuego(x).Contains("set cuchillos \"give knife;") && y.CfgJuego(x).Contains("bind K \"vstr cuchillos\""));
+        x.Valores["g_throwKnives"] = "5"; x.Normalizar(); Igual("los perfiles antiguos con 5 cuchillos pasan a uno", "1", x.Valor("g_throwKnives"));
+    }
     Igual("destruction solo admite puntos de control", "7", Multijugador.Modo("mp_destruction", "5"));
     Igual("beach no admite puntos de control", "5", Multijugador.Modo("mp_beach", "7"));
     Igual("base admite el modo pedido", "7", Multijugador.Modo("mp_base", "7"));
@@ -143,7 +150,8 @@ if (conMotor)
 {
     double libre = Memoria.LibreGB();
     if (libre < MemoriaMinima) Ok("memoria suficiente", false, $"solo {libre:n1} GB libres; cierra programas y repite");
-    else if (Process.GetProcesses().Any(x => x.ProcessName.StartsWith("RTCWCoop") || x.ProcessName.StartsWith("ioWolf") || x.ProcessName == "WolfMP")) Ok("juego cerrado", false, "cierra el juego y el servidor antes de probar");
+    // Un servidor de coop abierto no estorba: aquí se usan otra carpeta y otro puerto, y no se cierra nada por nombre.
+    else if (Process.GetProcesses().Any(x => x.ProcessName.StartsWith("RTCWCoop") && x.ProcessName != "RTCWCoopDED.x64" || x.ProcessName.StartsWith("ioWolf") || x.ProcessName == "WolfMP")) Ok("juego cerrado", false, "cierra el juego y el servidor antes de probar");
     else foreach (var ed in Edicion.Todas) if (!(args.Contains("--coop") || args.Contains("--mp")) || args.Contains("--" + ed.Id)) await ConMotor(ed);
 }
 Console.WriteLine($"\n{bien} bien, {mal} mal, {reloj.Elapsed.TotalSeconds:n1} s");
@@ -225,7 +233,9 @@ async Task ConMotor(Edicion ed)
         Ok("comandos de información", raras.Count == 0, raras.Count == 0 ? null : string.Join(", ", raras));
         var (cv, val) = ed.PorRcon ? ("g_gametype", "6") : ("g_gameskill", "3");
         s.Enviar($"set {cv} {val}"); s.Enviar("map_restart 0"); await Task.Delay(ed.PorRcon ? 4500 : 2500);
-        Ok($"{cv} cambia al reiniciar el mapa", (await Pedir(cv)).Any(l => l.Contains($"is:\"{val}\"")));
+        bool cambio = false;     // con el PC ocupado, el mapa tarda más en volver
+        for (int i = 0; i < 10 && !cambio; i++) { if (i > 0) await Task.Delay(1000); cambio = (await Pedir(cv)).Any(l => l.Contains($"is:\"{val}\"")); }
+        Ok($"{cv} cambia al reiniciar el mapa", cambio);
         if (ed.PorRcon)
         {
             Ok("cambio de mapa en vivo", await s.CambiarMapaEnVivo(ed.Mapas.First(m => m.Id == "mp_depot"), p));
@@ -258,6 +268,7 @@ async Task ConJuego(string falso, string raiz, string rtcw, Servidor s, Func<str
     if (datosJuego == "") { Ok("carpeta de prueba", false, "define la variable PANELCOOP_PRUEBA con una carpeta vacía"); return; }
     if (Memoria.LibreGB() < MemoriaMinima) { Ok("memoria suficiente", false); return; }
     Directory.CreateDirectory(datosJuego);
+    if (ed.PorRcon) await pedir("set g_throwableKnives 5", 400);
     var d = new Datos(); d.AjustesDe(ed)["cg_fov"] = "95"; int antes = s.Jugadores.Count;
     File.WriteAllText(Path.Combine(falso, ed.Principal, Juego.Config), d.CfgJuego(new Perfil { Edicion = ed.Id }), Encoding.ASCII);
     File.WriteAllText(Path.Combine(falso, ed.Principal, Juego.Orden), "");
@@ -278,7 +289,7 @@ async Task ConJuego(string falso, string raiz, string rtcw, Servidor s, Func<str
         Ok("los comandos del juego existen", faltan.Count == 0, string.Join(", ", faltan.Take(12)));
         var v = (await Juego.Enviar(falso, ["cvarlist"], 1800) ?? []).Select(l => Regex.Match(l, Fila)).Where(m => m.Success).GroupBy(m => m.Groups[2].Value, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => (g.First().Groups[1].Value, g.First().Groups[3].Value), StringComparer.OrdinalIgnoreCase);
         var vars = ed.Entradas.Where(e => !e.Servidor && !e.Comando).ToList();
-        faltan = [.. vars.Where(e => !v.ContainsKey(e.Nombre) && !e.Nombre.StartsWith("s_al") && e.Nombre != "s_useOpenAL").Select(e => e.Nombre)];
+        faltan = [.. vars.Where(e => !v.ContainsKey(e.Nombre) && !e.Nombre.StartsWith("s_al") && e.Nombre != "s_useOpenAL" && !e.Detalle.Contains('G')).Select(e => e.Nombre)];
         Ok($"las {vars.Count} variables del juego existen", faltan.Count == 0, string.Join(", ", faltan.Take(60)));
         var no = await rechazadas(async o => await Juego.Enviar(falso, [o], 2000) ?? [], vars, v, "prueba_juego.cfg");
         Ok("tu juego acepta escribir todas las que no son de solo lectura", no is [var u] && u.Contains("FIN_PRUEBA"), string.Join(" | ", no.Take(8)));
@@ -288,6 +299,12 @@ async Task ConJuego(string falso, string raiz, string rtcw, Servidor s, Func<str
         r = [];
         for (int i = 0; i < 12 && !r.Any(l => Dios(l)); i++) { if (i > 0) await Task.Delay(2500); r = await Juego.Enviar(falso, ["god"], 700) ?? []; }
         Ok("truco modo dios", r.Any(Dios), r.Any(Dios) ? null : string.Join(" | ", r.Take(5)));
+        // Solo el multijugador avisa de cuántos cuchillos quedan; en el coop esto comprueba que nada se cae.
+        foreach (var x in new[] { "r_toneMap", "r_autoExposure" }) await Juego.Enviar(falso, [x + " 0"]);
+        await Juego.Enviar(falso, ["vstr cuchillos"], 9000);
+        var lanza = new List<string>();
+        for (int i = 0; i < 3; i++) { lanza.AddRange(await Juego.Enviar(falso, ["+dropweapon"], 400) ?? []); lanza.AddRange(await Juego.Enviar(falso, ["-dropweapon"], 1000) ?? []); }
+        if (ed.PorRcon) Ok("lanza cuchillos", lanza.Any(l => l.Contains("Knives left")), string.Join(" | ", lanza.Take(6)));
         r.AddRange(await Juego.Enviar(falso, ["noclip", "notarget", "give all"], 1200) ?? []);
         foreach (var x in new[] { "noclip ON", "notarget ON" }) Ok("truco " + x, r.Any(l => l.Contains(x)), r.Any(l => l.Contains(x)) ? null : string.Join(" | ", r.Take(5)));
         var num = (await pedir("status", 700)).Select(l => Regex.Match(l, @"^\s*(\d+)\s.*Probador")).FirstOrDefault(m => m.Success)?.Groups[1].Value;

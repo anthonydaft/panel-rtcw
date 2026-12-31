@@ -31,6 +31,8 @@ public class Perfil
     [System.Text.Json.Serialization.JsonIgnore] public bool Bots => Ed.PorRcon && Valor(Multijugador.Bots) == "1";
     [System.Text.Json.Serialization.JsonIgnore] public bool Trucos => Valor(Catalogo.Trucos) == "1";
 
+    [System.Text.Json.Serialization.JsonIgnore] public bool LanzaCuchillos => Ed.PorRcon ? Bots && Valor("g_throwableKnives") != "0" : Valor("g_throwKnives") != "0";
+
     public Perfil Copia(string nombre)
     {
         var p = JsonSerializer.Deserialize<Perfil>(JsonSerializer.Serialize(this))!;
@@ -50,6 +52,8 @@ public class Perfil
         DireccionPublica ??= "";
         Teclas = Sano(Teclas);
         foreach (var t in Catalogo.Teclas) Teclas.TryAdd(t.Cmd, t.Tecla);
+        // En el coop, cualquier cantidad positiva da un solo cuchillo.
+        if (Edicion == "coop" && Valores.TryGetValue("g_throwKnives", out var k) && k is not ("0" or "1" or "-1")) Valores["g_throwKnives"] = int.TryParse(k, out var n) && n > 0 ? "1" : "0";
     }
     /// <summary>Quita valores nulos y claves repetidas (gana la última).</summary>
     public static Dictionary<string, string> Sano(Dictionary<string, string>? d)
@@ -137,11 +141,16 @@ public class Datos
     public Dictionary<string, string> AjustesDe(Edicion e) => e.PorRcon ? JuegoMp : Juego;
     public Dictionary<string, string> TeclasDe(Edicion e) => e.PorRcon ? TeclasMp : TeclasJuego;
 
+    /// <summary>Tecla para lanzar el cuchillo; el juego no la trae asignada.</summary>
+    public string TeclaCuchillo { get; set; } = "V";
+
     public string CfgJuego(Perfil p)
     {
         var sb = new StringBuilder("// Generado por Panel Coop al entrar a jugar.\r\n");
         foreach (var (k, v) in AjustesDe(p.Ed)) sb.Append($"seta {k} \"{Perfil.Limpiar(v)}\"\r\n");
         if (p.Trucos && p.AsignarTeclas) foreach (var (c, t) in p.Teclas) sb.Append($"bind {t} \"{Perfil.Limpiar(c)}\"\r\n");
+        sb.Append($"set cuchillos \"{Catalogo.OrdenCuchillos}\"\r\n");
+        if (p.LanzaCuchillos) sb.Append($"bind {TeclaCuchillo} \"{Catalogo.Lanzar}\"\r\n");
         foreach (var (t, c) in TeclasDe(p.Ed)) sb.Append($"bind {t} \"{Perfil.Limpiar(c)}\"\r\n");
         return sb.Append($"bind {PanelCoop.Juego.Tecla} \"exec {PanelCoop.Juego.Orden}\"\r\n").ToString();
     }
@@ -162,6 +171,7 @@ public class Datos
         d.Juego = Perfil.Sano(d.Juego); d.JuegoMp = Perfil.Sano(d.JuegoMp); d.TeclasJuego = Perfil.Sano(d.TeclasJuego); d.TeclasMp = Perfil.Sano(d.TeclasMp); d.UltimoPerfil = Perfil.Sano(d.UltimoPerfil);
         d.Edicion = PanelCoop.Edicion.De(d.Edicion).Id;
         d.Vistos = [.. (d.Vistos ?? []).Where(v => v != null)];
+        if (!Regex.IsMatch(d.TeclaCuchillo ?? "", "^(F1?[0-9]|[A-Z0-9])$")) d.TeclaCuchillo = "V";
         if (d.Sonido is not ("real" or "clasico" or "no")) d.Sonido = "real";
         if (d.Volumen is not ("0.25" or "0.5" or "0.9")) d.Volumen = "0.5";
         d.Perfiles = [.. (d.Perfiles ?? []).Where(p => p != null)];

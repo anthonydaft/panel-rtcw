@@ -45,6 +45,13 @@ public partial class Ventana
     {
         orden = SinAcentos(orden.Trim().TrimStart('/', '\\'));
         if (orden == "") return false;
+        if (Regex.IsMatch(orden, @"^(vstr cuchillos|(give|dar) (cuchillos?|knives))$", RegexOptions.IgnoreCase))
+        {
+            // Tener cuchillos no sirve si el servidor no deja lanzarlos.
+            if (!Ed.PorRcon && !perfil.LanzaCuchillos && servidor.Estado == Estado.Encendido) { Cambiar(Ed.Opciones.First(o => o.Cvar == "g_throwKnives"), "-1"); Escribir("Activé \"Lanzar cuchillos\" en el servidor.", "Suave"); }
+            Escribir(perfil.LanzaCuchillos ? $"Para lanzarlos: saca el cuchillo y pulsa {datos.TeclaCuchillo}." : Ed.PorRcon ? "Para poder lanzarlos, activa los bots y pon \"Cuchillos para lanzar\" en 5 o más (página Bots)." : "Para poder lanzarlos, activa \"Lanzar cuchillos\" en Reglas.", "Suave");
+            orden = Catalogo.OrdenCuchillos;
+        }
         if (mostrar) Escribir("juego> " + orden, "Acento");
         if (!Juego.Abierto) { Escribir("El juego está cerrado. Ábrelo con \"Entrar a jugar\".", "Rojo"); return false; }
         try
@@ -142,6 +149,13 @@ public partial class Ventana
         foreach (var g in Ed.DeJuego.GroupBy(o => o.Seccion))
         {
             Pagina.Children.Add(Sub(g.Key));
+            if (g.Key == "Gráficos")
+            {
+                // Medido en la misma escena: sin estos dos efectos la imagen sale un 50 % más clara.
+                var clara = new CheckBox { Style = E("Llave"), IsChecked = (datos.AjustesDe(Ed).GetValueOrDefault("r_toneMap") ?? guardados.GetValueOrDefault("r_toneMap")) == "0", HorizontalAlignment = HorizontalAlignment.Right };
+                AlCambiar(clara, () => { foreach (var c in new[] { "r_toneMap", "r_autoExposure" }) CambiarJuego(c, clara.IsChecked == true ? "0" : "1"); });
+                Pagina.Children.Add(Fila("Imagen más clara", "Quita el efecto que oscurece el juego. Actúa con el motor gráfico moderno (rend2).", clara));
+            }
             foreach (var o in g)
             {
                 var v = datos.AjustesDe(Ed).GetValueOrDefault(o.Cvar) ?? guardados.GetValueOrDefault(o.Cvar) ?? Ed.Entradas.First(e => !e.Servidor && !e.Comando && e.Nombre == o.Cvar).Uso;
@@ -168,7 +182,7 @@ public partial class Ventana
     {
         if (e.Comando) return e.Detalle;
         var n = (e.Servidor ? Ed.Opciones : Ed.DeJuego).FirstOrDefault(o => o.Cvar.Equals(e.Nombre, StringComparison.OrdinalIgnoreCase))?.Nombre;
-        return string.Join("  ·  ", new[] { n, e.Fija ? "Solo lectura" : null, e.Trampa ? "Necesita trucos" : null, e.Reinicia ? "Se aplica al reiniciar" : null }.Where(x => x != null));
+        return string.Join("  ·  ", new[] { n, e.Fija ? "Solo lectura" : null, e.Trampa ? "Necesita trucos" : null, !e.Comando && e.Detalle.Contains('G') ? "Solo con el motor moderno (rend2)" : null, e.Reinicia ? "Se aplica al reiniciar" : null }.Where(x => x != null));
     }
 
     async Task LeerValores()

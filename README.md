@@ -1,4 +1,4 @@
-# Panel RTCW 1.0.0
+# Panel RTCW 1.0.1
 
 Panel de administración en español para servidores de **RealRTCW Coop** y del **multijugador de Return to Castle Wolfenstein**: opciones, mapas, trucos, contraseñas, bots, terminal y contenido descargado, todo con botones.
 
@@ -9,16 +9,18 @@ Panel de administración en español para servidores de **RealRTCW Coop** y del 
 ![Página de bots del panel](imagenes/bots.png)
 
 ## Instalar
-Descarga `PanelRTCW-Instalador-1.0.0.exe` desde la sección [Releases](../../releases/latest) y ábrelo. No pide permisos de administrador ni descarga nada. Se quita desde *Configuración > Aplicaciones*.
+Descarga `PanelRTCW-Instalador-1.0.1.exe` desde la sección [Releases](../../releases/latest) y ábrelo. No pide permisos de administrador ni descarga nada. Se quita desde *Configuración > Aplicaciones*.
 
 El archivo no tiene firma digital, así que Windows puede avisar de "editor desconocido": pulsa **Más información > Ejecutar de todas formas**. Puedes comprobar que es el original comparando su SHA-256 con el de la página de la versión.
 
-Instalación sin ventanas: `PanelRTCW-Instalador-1.0.0.exe /silencioso /carpeta="C:\Ruta" /sinescritorio`
+Instalación sin ventanas: `PanelRTCW-Instalador-1.0.1.exe /silencioso /carpeta="C:\Ruta" /sinescritorio`
 
 ## Qué hace
 - Enciende, detiene y reinicia el servidor, con la terminal integrada y comandos en tiempo real.
 - Mapas con foto, y detección automática de los que descargues (`.pk3`, mods y Steam Workshop).
 - Trucos, contraseñas, baneos, reglas, dificultad y perfiles.
+- Cuchillos: botón para tener 50 y tecla para lanzarlos.
+- Imagen más clara para el motor gráfico moderno.
 - Bots, modos y rotación de mapas en el multijugador.
 - Buscador con todos los comandos y variables que lista el motor, explicados en español.
 

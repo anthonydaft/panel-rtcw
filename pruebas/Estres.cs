@@ -50,7 +50,9 @@ sealed class Entorno : IDisposable
     public List<string> Desde(int n) { lock (Lineas) return Lineas.Skip(n).ToList(); }
     public async Task<string> Pedir(string orden, int ms = 450) { int n = Desde(0).Count; S.Enviar(orden); await Task.Delay(ms + (Ed.PorRcon ? 750 : 0)); return string.Join("\n", Desde(n)); }
     public async Task<string?> Leer(string cvar) { var m = Regex.Matches(await Pedir(cvar), $"\"{cvar}\" is:\"(.*?)\"( default:|, the default|$)", RegexOptions.Multiline | RegexOptions.IgnoreCase); return m.Count == 0 ? null : m[^1].Groups[1].Value; }
-    public int Vivos() => Process.GetProcessesByName(Path.GetFileNameWithoutExtension(Ed.ExeServidor)).Length;
+    /// <summary>Solo los servidores de esta prueba: nunca uno que tenga abierto el usuario.</summary>
+    public List<Process> Suyos() => [.. Process.GetProcessesByName(Path.GetFileNameWithoutExtension(Ed.ExeServidor)).Where(p => { try { return p.MainModule!.FileName.StartsWith(Path.GetFullPath(Falso), StringComparison.OrdinalIgnoreCase); } catch (Exception x) when (x is System.ComponentModel.Win32Exception or InvalidOperationException) { return false; } })];
+    public int Vivos() => Suyos().Count;
     public void Dispose() { S.Dispose(); Thread.Sleep(500); try { Directory.Delete(Raiz, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Console.WriteLine("  Quedó sin borrar: " + Raiz); } }
 }
 
@@ -234,7 +236,7 @@ static class Estres
         await e.Iniciar(e.Nuevo());
 
         // Caída: se detecta y se puede volver a arrancar.
-        c = e.Caidas; foreach (var p in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(ed.ExeServidor))) p.Kill();
+        c = e.Caidas; foreach (var p in e.Suyos()) p.Kill();
         await Task.Delay(1500); ok("detecta una caída", e.Caidas == c + 1 && e.S.Estado == Estado.Apagado, $"{e.Caidas - c}, {e.S.Estado}");
 
         // Puerto ocupado por otro programa.

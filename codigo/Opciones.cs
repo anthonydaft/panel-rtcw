@@ -36,7 +36,7 @@ public static class Catalogo
         new("g_spawnpoints", "Dónde reaparecen los jugadores", "", L, "0", M, "Reglas", [("0","Autoguardado"),("1","Punto manual"),("2","Banderas")]),
         new("g_maxspawnpoints", "Puntos manuales por mapa", "0 = sin límite. Solo con puntos manuales.", N, "0", M, "Reglas"),
         new("g_spawnInvul", "Segundos invulnerable al reaparecer", "", N, "5", V, "Reglas"),
-        new("g_throwKnives", "Lanzar cuchillos", "", L, "0", V, "Reglas", [("0","No"),("5","5 cuchillos"),("-1","Sin límite")]),
+        new("g_throwKnives", "Lanzar cuchillos", "Con el cuchillo en la mano. Con \"Uno\", lo lanzas y tienes que recogerlo.", L, "0", V, "Reglas", [("0","No"),("1","Uno"),("-1","Sin límite")]),
         new("g_shove", "Empujar compañeros", "", I, "0", V, "Reglas"),
         new("g_doWarmup", "Calentamiento antes de empezar", "", I, "0", V, "Reglas"),
         new("g_allowVote", "Permitir votaciones", "", I, "1", V, "Reglas"),
@@ -94,6 +94,7 @@ public static class Catalogo
         new("cg_drawTimer", "Mostrar tiempo", "", I, "", V, "Pantalla"),
         new("cg_hudAlpha", "Opacidad del HUD", "De 0 a 1.", N, "", V, "Pantalla"),
         new("cg_draw2D", "Mostrar todo el HUD", "Apágalo para capturas limpias.", I, "", V, "Pantalla"),
+        new("cl_renderer", "Motor gráfico", "El moderno añade luces y sombras, pero oscurece y exige más.", L, "", M, "Gráficos", [("opengl1","Clásico"),("rend2","Moderno")]),
         new("r_fullscreen", "Pantalla completa", "", I, "", M, "Gráficos"),
         new("r_mode", "Modo de resolución", "22 = 1440x900 y 3 = 640x480.", N, "", M, "Gráficos"),
         new("r_gamma", "Brillo", "Normal: 1.", N, "", V, "Gráficos"),
@@ -124,11 +125,19 @@ public static class Catalogo
             .Select(x => x.Split('|')).Select(x => new Mapa(x[0], x[1], "EE")),
     ];
 
+    /// <summary>
+    /// El juego no trae una orden para tener cuchillos: "give knife" da uno y "give ammo" suma munición al arma en la mano.
+    /// Las esperas son lo que tarda el servidor en darlo y el jugador en sacarlo.
+    /// </summary>
+    public const string DarCuchillos = "vstr cuchillos", OrdenCuchillos = "give knife; wait 80; weaponbank 1; wait 120; give ammo 50";
+    public const string Lanzar = "+dropweapon";
+
     /// <summary>Trucos que cada jugador activa con una tecla.</summary>
     public static readonly (string Cmd, string Nombre, string Tecla)[] Teclas =
     [
         ("god", "Modo dios", "F1"), ("noclip", "Atravesar paredes", "F2"), ("notarget", "Invisible para enemigos", "F3"),
         ("give all", "Todas las armas y munición", "F6"), ("give health", "Curarse", "F7"), ("give ammo", "Solo munición", "F8"),
+        (DarCuchillos, "50 cuchillos", "K"),
     ];
 
     public static readonly (string Id, string Texto, string[] Args)[] RedCliente =

@@ -379,6 +379,7 @@ public partial class Ventana : Window
             }
             Pendiente(o.Aplica);
         }
+        if (o.Cvar is "g_throwKnives" or "g_throwableKnives" && valor != "0" && Juego.Abierto) _ = AlJuegoVa($"bind {datos.TeclaCuchillo} \"{Catalogo.Lanzar}\"");
         PintarEstado();
     }
 
@@ -495,6 +496,21 @@ public partial class Ventana : Window
 
     static void AlCambiar(CheckBox c, Action a) { c.Checked += (_, _) => a(); c.Unchecked += (_, _) => a(); }
 
+    Border FilaTeclaCuchillo()
+    {
+        var t = datos.TeclaCuchillo;
+        var otro = Juego.Teclas().GetValueOrDefault(t);
+        var b = BotonTecla(t, q =>
+        {
+            if (perfil.Teclas.ContainsValue(q) || datos.TeclasDe(Ed).ContainsKey(q)) { Avisar($"{q} ya la usas para otra cosa en el panel."); return; }
+            datos.TeclaCuchillo = q; Guardar(); Dibujar();
+            if (Juego.Abierto) _ = AlJuegoVa($"bind {q} \"{Catalogo.Lanzar}\"");
+        });
+        var copiar = Boton("Copiar para un amigo", () => Copiar($"bind {datos.TeclaCuchillo} \"{Catalogo.Lanzar}\"")); copiar.Margin = new(8, 0, 0, 0);
+        return Fila("Tecla para lanzar el cuchillo", "El juego no trae ninguna. Saca el cuchillo (tecla 1) y púlsala; con otra arma en la mano, la suelta al suelo. Cada jugador necesita la suya."
+            + (otro != null && otro != Catalogo.Lanzar ? $" Ojo: {t} ya hace \"{otro}\" en tu juego y se reemplazará." : ""), new StackPanel { Orientation = Orientation.Horizontal, Children = { b, copiar } });
+    }
+
     void Opciones(string seccion)
     {
         foreach (var o in Ed.Opciones.Where(o => o.Seccion == seccion))
@@ -503,6 +519,7 @@ public partial class Ventana : Window
             var fila = Fila(o.Nombre, string.Join(" ", new[] { o.Ayuda, Activo ? cuando : "" }.Where(x => x != "")), Control(o));
             fila.ToolTip = o.Cvar == Catalogo.Trucos ? $"{Ed.OrdenMapa(true)} / {Ed.OrdenMapa(false)}" : o.Cvar[0] == '@' ? null : o.Cvar;
             Pagina.Children.Add(fila);
+            if (o.Cvar is "g_throwKnives" or "g_throwableKnives") Pagina.Children.Add(FilaTeclaCuchillo());
         }
     }
 
@@ -573,14 +590,14 @@ public partial class Ventana : Window
             var ayuda = cmd + (usadas.TryGetValue(t, out var otro) && otro != cmd ? $"  ·  Ojo: {t} ya hace \"{otro}\" en tu juego y se reemplazará" : "");
             var b = BotonTecla(t, q =>
             {
-                if (perfil.Teclas.Any(x => x.Key != cmd && x.Value == q)) return;
+                if (perfil.Teclas.Any(x => x.Key != cmd && x.Value == q) || q == datos.TeclaCuchillo) { Avisar($"{q} ya la usas para otra cosa en el panel."); return; }
                 perfil.Teclas[cmd] = q; Guardar(); Dibujar();
                 if (perfil.AsignarTeclas && Juego.Abierto) _ = AlJuegoVa($"bind {q} \"{cmd}\"");
             });
             Pagina.Children.Add(Fila(nombre, ayuda, b));
         }
         Pagina.Children.Add(new Border { Height = 12 });
-        var copia = Boton("Copiar teclas para un amigo", () => Copiar(string.Join("; ", perfil.Teclas.Select(t => $"bind {t.Value} \"{t.Key}\""))));
+        var copia = Boton("Copiar teclas para un amigo", () => Copiar($"set cuchillos \"{Catalogo.OrdenCuchillos}\"; " + string.Join("; ", perfil.Teclas.Select(t => $"bind {t.Value} \"{t.Key}\""))));
         copia.HorizontalAlignment = HorizontalAlignment.Left;
         Pagina.Children.Add(copia);
     }

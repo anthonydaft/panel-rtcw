@@ -9,19 +9,45 @@ namespace PanelCoop;
 /// <summary>Dónde vive cada cosa. El panel funciona instalado o suelto en una carpeta.</summary>
 public static class Rutas
 {
-    public const string Version = "1.0.2";
+    public const string Version = "1.0.3";
     public static readonly string Programa = AppContext.BaseDirectory;
     /// <summary>El instalador deja esta marca; sin ella el panel guarda todo a su lado (modo portátil).</summary>
     public static readonly bool Instalado = File.Exists(Path.Combine(Programa, "instalado.txt"));
     public static readonly string Datos = Environment.GetEnvironmentVariable("PANELRTCW_DATOS")
         ?? (Instalado ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Panel RTCW") : Programa);
 
-    /// <summary>Los enlaces solo funcionan dentro de un mismo disco: si el juego está en otro, la carpeta de unión va con él.</summary>
+    /// <summary>
+    /// Los enlaces solo funcionan dentro de un mismo disco: si el juego está en otro, la carpeta de unión va con él.
+    /// Además el motor tiene que poder escribir ahí: con acentos y sin nombres cortos solo sirve una carpeta dentro de la del juego.
+    /// </summary>
     public static string Biblioteca(string coop)
     {
-        if (coop == "" || string.Equals(Path.GetPathRoot(coop), Path.GetPathRoot(Datos), StringComparison.OrdinalIgnoreCase)) return Path.Combine(Datos, "biblioteca");
-        return Path.Combine(Path.GetDirectoryName(coop.TrimEnd('\\'))!, "PanelRTCW", "biblioteca");
+        var mia = Path.Combine(Datos, "biblioteca");
+        if (coop == "") return mia;
+        var dentro = Path.Combine(coop, "PanelRTCW", "biblioteca");
+        string[] orden = string.Equals(Path.GetPathRoot(coop), Path.GetPathRoot(Datos), StringComparison.OrdinalIgnoreCase)
+            ? [mia, dentro] : [Path.Combine(Path.GetDirectoryName(coop.TrimEnd('\\'))!, "PanelRTCW", "biblioteca"), dentro, mia];
+        if (!Directory.Exists(coop)) return orden[0];
+        return orden.FirstOrDefault(r => Servidor.Admite(r, coop) && PuedeEscribir(r)) ?? orden[0];
     }
+
+    /// <summary>La carpeta que existe más cerca de esa ruta.</summary>
+    public static string Existente(string ruta)
+    {
+        while (!Directory.Exists(ruta) && Path.GetDirectoryName(ruta) is { } p) ruta = p;
+        return ruta;
+    }
+
+    public static bool PuedeEscribir(string carpeta)
+    {
+        try { using var f = new FileStream(Path.Combine(Existente(carpeta), "panel_" + Guid.NewGuid().ToString("N") + ".tmp"), FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose); return true; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    /// <summary>Los permisos denegados llegan como un error técnico en el idioma de .NET.</summary>
+    public static string Explicar(Exception e) => e is not UnauthorizedAccessException ? e.Message
+        : "Windows no deja al panel escribir en esta carpeta. Dale permiso a tu usuario o mueve el juego a otra."
+            + (Regex.Match(e.Message, @"[A-Za-z]:\\[^'""]+") is { Success: true } m ? "\n" + Path.GetDirectoryName(m.Value.TrimEnd('.')) : "");
 
     /// <summary>Busca una carpeta de juego: primero donde está el panel, luego en las bibliotecas de Steam y en GOG.</summary>
     public static string Buscar(string relativa, Func<string, bool> vale)

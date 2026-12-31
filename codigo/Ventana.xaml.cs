@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.IO.Compression;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
@@ -78,6 +79,7 @@ public partial class Ventana : Window
     public Ventana()
     {
         InitializeComponent();
+        SourceInitialized += (_, _) => Encajar();
         EventManager.RegisterClassHandler(typeof(ButtonBase), ButtonBase.ClickEvent, new RoutedEventHandler(SonidoAlPulsar), true);
         EventManager.RegisterClassHandler(typeof(ButtonBase), PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler(SonidoAlPulsar), true);
         foreach (var t in new[] { typeof(ButtonBase), typeof(TextBox), typeof(ComboBox), typeof(ComboBoxItem), typeof(DataGridRow) })
@@ -107,6 +109,24 @@ public partial class Ventana : Window
         PintarEstado(); Dibujar();
         Escribir("Terminal lista. Inicia el servidor y escribe aquí cualquier comando, igual que en la ventana del .bat.", "Suave");
     }
+
+    /// <summary>La ventana nace con un tamaño fijo; aquí se recorta a lo que deja libre la pantalla donde aparece.</summary>
+    void Encajar()
+    {
+        var h = new System.Windows.Interop.WindowInteropHelper(this).Handle; var m = new MonitorInfo { Largo = Marshal.SizeOf<MonitorInfo>() };
+        var u = SystemParameters.WorkArea; var util = new Pantalla.Hueco(u.X, u.Y, u.Width, u.Height);
+        if (GetMonitorInfo(MonitorFromWindow(h, 2), ref m) && PresentationSource.FromVisual(this)?.CompositionTarget is { } ct)
+        {
+            var a = ct.TransformFromDevice.Transform(new Point(m.UtilX, m.UtilY)); var b = ct.TransformFromDevice.Transform(new Point(m.UtilX2, m.UtilY2));
+            util = new(a.X, a.Y, b.X - a.X, b.Y - a.Y);
+        }
+        util = Pantalla.Leer(Environment.GetEnvironmentVariable("PANELRTCW_PANTALLA"), util.X, util.Y) ?? util;
+        var (v, minAncho, minAlto) = Pantalla.Encajar(util, Width, Height, MinWidth, MinHeight);
+        (MinWidth, MinHeight) = (minAncho, minAlto); (Width, Height, Left, Top) = (v.Ancho, v.Alto, v.X, v.Y);
+    }
+    [StructLayout(LayoutKind.Sequential)] struct MonitorInfo { public int Largo, X, Y, X2, Y2, UtilX, UtilY, UtilX2, UtilY2, Marcas; }
+    [DllImport("user32")] static extern IntPtr MonitorFromWindow(IntPtr h, uint marcas);
+    [DllImport("user32", EntryPoint = "GetMonitorInfoW")] static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo i);
 
     Button? siguiente;
 
@@ -205,7 +225,7 @@ public partial class Ventana : Window
         ocupado = true; PintarEstado();
         try { await f(); }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or Win32Exception)
-        { Escribir(ex.Message, "Rojo"); Avisar(ex.Message); }
+        { var t = Rutas.Explicar(ex); Escribir(t, "Rojo"); Avisar(t); }
         finally { ocupado = false; PintarEstado(); }
     }
 
@@ -216,7 +236,12 @@ public partial class Ventana : Window
         Persistir(); pendiente = Aplica.EnVivo;
         Escribir($"Iniciando {MapaElegido.Nombre} ({MapaElegido.Id})...", "Acento");
         var antes = servidor.Biblioteca + servidor.Mod;
-        await servidor.Iniciar(Ed.Carpeta(datos), datos.CarpetaRtcw, perfil, MapaElegido);
+        var (ed, carpeta, rtcw) = (Ed, Ed.Carpeta(datos), datos.CarpetaRtcw);
+        await servidor.Iniciar(carpeta, rtcw, perfil, MapaElegido);
+        var (faltas, ajenos) = await Task.Run(() => Contenido.Faltas(ed, carpeta, rtcw));
+        foreach (var f in ajenos) Escribir(f, "Suave");
+        foreach (var f in faltas) Escribir(f, "Rojo");
+        if (faltas.Count > 0) Escribir("El servidor encendió, pero algún mapa puede fallar. En Steam: clic derecho en el juego > Propiedades > Archivos instalados > Verificar.", "Rojo");
         if (perfil.ConDaga && !servidor.ConDaga) Escribir("Este mapa o tu versión del coop trae otra lógica: los cuchillos se lanzan como en el coop, con " + datos.TeclaCuchillo + ".", "Acento");
         if (antes != servidor.Biblioteca + servidor.Mod && Juego.Abierto) Escribir("Este mapa usa otro contenido: cierra tu juego y pulsa \"Entrar a jugar\" para verlo.", "Acento");
     }
@@ -260,7 +285,7 @@ public partial class Ventana : Window
         if (servidor.Estado != Estado.Encendido) { Avisar("Primero inicia el servidor."); return; }
         if (Juego.Abierto) { Avisar("El juego ya está abierto. Ciérralo o usa el comando reconnect."); return; }
         try { PrepararJuego(); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Avisar(ex.Message); return; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Avisar(Rutas.Explicar(ex)); return; }
         var psi = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = carpeta };
         void Set(string k, string v) { psi.ArgumentList.Add("+set"); psi.ArgumentList.Add(k); psi.ArgumentList.Add(v); }
         if (!clasico) Set("fs_steampath", Servidor.Ruta(datos.CarpetaRtcw, carpeta));
@@ -393,7 +418,7 @@ public partial class Ventana : Window
     void Persistir()
     {
         try { datos.Actual = perfil.Nombre; if (cerrando) DarPorVistos(); datos.Guardar(); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Escribir("No pude guardar los perfiles: " + ex.Message, "Rojo"); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Escribir("No pude guardar los perfiles. " + Rutas.Explicar(ex), "Rojo"); }
     }
 
     // ---------- perfiles ----------

@@ -135,7 +135,7 @@ public partial class Ventana
     void AbrirCarpeta(string c)
     {
         try { Directory.CreateDirectory(c); Process.Start(new ProcessStartInfo(c) { UseShellExecute = true }); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception) { Avisar(ex.Message); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception) { Avisar(Rutas.Explicar(ex)); }
     }
 
     /// <summary>Instalado, los documentos están junto al programa; suelto, en la carpeta del proyecto.</summary>
@@ -153,7 +153,7 @@ public partial class Ventana
         Escribir($"Añadiendo {archivos.Length} archivo(s)...", "Acento");
         List<string> r;
         try { r = await Contenido.Instalar(archivos, DestinoContenido, n => Dispatcher.Invoke(() => Sino($"Ya tienes un archivo {n}. ¿Reemplazarlo?"))); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Avisar(ex.Message); return; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Avisar(Rutas.Explicar(ex)); return; }
         foreach (var l in r) Escribir(l, l.EndsWith("añadido.") ? "Verde" : "Rojo");
         if (r.Any(l => !l.EndsWith("añadido."))) Avisar(string.Join("\n", r));
         await (busqueda = BuscarContenido());

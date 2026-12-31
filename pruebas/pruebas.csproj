@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
   <ItemGroup>
-    <Compile Include="../codigo/Opciones.cs;../codigo/Perfil.cs;../codigo/Servidor.cs;../codigo/Juego.cs;../codigo/Edicion.cs;../codigo/Sonidos.cs;../codigo/Contenido.cs;../codigo/Rutas.cs;../codigo/Daga.cs" />
+    <Compile Include="../codigo/Opciones.cs;../codigo/Perfil.cs;../codigo/Servidor.cs;../codigo/Juego.cs;../codigo/Edicion.cs;../codigo/Sonidos.cs;../codigo/Contenido.cs;../codigo/Rutas.cs;../codigo/Daga.cs;../codigo/Pantalla.cs" />
     <EmbeddedResource Include="../codigo/comandos.txt;../codigo/comandos_mp.txt" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="../daga/qagame_daga.dll" LogicalName="qagame_daga.dll" />
   </ItemGroup>

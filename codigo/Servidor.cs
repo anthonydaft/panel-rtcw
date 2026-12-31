@@ -73,16 +73,17 @@ public sealed class Servidor : IDisposable
         string mio = Path.Combine(carpeta, Ed.Principal), suyo = "";
         // Si un mapa o un mod trae su propia lógica, manda la suya.
         bool propia = mod != "" && File.Exists(Path.Combine(raiz == "" ? carpeta : raiz, mod, Daga.Dll));
+        // Si Windows no deja escribir en la carpeta del juego, también se usa la del panel, sin cambiar nada más.
+        bool aparte = !Ed.PorRcon && raiz == "" && !Rutas.PuedeEscribir(mio);
         if (ConDaga = p.ConDaga && !propia && Daga.Compatible(raiz == "" ? mio : Path.Combine(datos, Ed.Principal)))
+            aparte |= raiz == "";
+        if (aparte)
         {
-            if (raiz == "")
-            {
-                datos = Daga.Carpeta(CarpetaBiblioteca); suyo = Path.Combine(datos, Ed.Principal);
-                Contenido.Enlazar(suyo, "*", mio); Daga.Traer(mio, suyo);
-                if (mod != "") Contenido.Enlazar(Path.Combine(datos, mod), "*", Path.Combine(carpeta, mod));
-            }
-            Daga.Poner(Path.Combine(datos, Ed.Principal));
+            datos = Daga.Carpeta(CarpetaBiblioteca); suyo = Path.Combine(datos, Ed.Principal);
+            Contenido.Enlazar(suyo, "*", mio); Daga.Traer(mio, suyo);
+            if (mod != "") Contenido.Enlazar(Path.Combine(datos, mod), "*", Path.Combine(carpeta, mod));
         }
+        if (ConDaga) Daga.Poner(Path.Combine(datos, Ed.Principal));
         Directory.CreateDirectory(Path.Combine(datos, Ed.Principal));
         var cfg = p.GenerarCfg();
         if (Ed.PorRcon)
@@ -125,7 +126,7 @@ public sealed class Servidor : IDisposable
             await pr.WaitForExitAsync();
             await Task.Delay(300);        // deja leer las últimas líneas del registro
             int codigo = pr.ExitCode;
-            if (suyo != "") try { Daga.Igualar(mio, suyo); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            if (suyo != "") Daga.Igualar(mio, suyo);
             if (proc != pr) return;
             cts?.Cancel(); PidActual = 0; Jugadores = [];
             // En este orden: quien espera a que termine este proceso debe encontrar ya el estado apagado.
@@ -187,6 +188,14 @@ public sealed class Servidor : IDisposable
             return ok;
         }
         finally { Linea -= Ver; }
+    }
+
+    /// <summary>¿Podrá escribir el motor en esa ruta, aunque todavía no exista?</summary>
+    public static bool Admite(string ruta, string desde)
+    {
+        var hay = Rutas.Existente(ruta);
+        try { return ruta[hay.Length..].All(char.IsAscii) && Ruta(hay, desde, true) != ""; }
+        catch (InvalidOperationException) { return false; }
     }
 
     /// <summary>

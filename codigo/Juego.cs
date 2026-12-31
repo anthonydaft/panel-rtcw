@@ -45,10 +45,16 @@ public static class Juego
     /// <summary>En el multijugador, servidor y juego son el mismo programa: se descarta el servidor.</summary>
     static List<Process> Procesos() => [.. Process.GetProcessesByName(Path.GetFileNameWithoutExtension(Ed.ExeCliente)).Where(p => p.Id != Servidor.PidActual)];
 
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> abiertas = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Donde el juego puede buscar sus .cfg: la carpeta normal y las armadas para contenido externo.</summary>
     public static IEnumerable<string> Carpetas(string coop)
     {
-        yield return Path.Combine(coop, Ed.Principal);
+        // Si no se puede escribir junto al juego, sirve su carpeta de Documentos: la mira antes que ninguna.
+        var junto = Path.Combine(coop, Ed.Principal); var propia = Path.Combine(Documentos, Ed.DocsPrincipal);
+        if (!abiertas.TryGetValue(junto, out var si)) abiertas[junto] = si = Rutas.PuedeEscribir(junto);
+        if (!si) Directory.CreateDirectory(propia);
+        yield return si ? junto : propia;
         if (!Ed.PorRcon && Directory.Exists(Servidor.CarpetaBiblioteca))
             foreach (var b in Directory.GetDirectories(Servidor.CarpetaBiblioteca)) if (Directory.Exists(Path.Combine(b, Ed.Principal))) yield return Path.Combine(b, Ed.Principal);
     }

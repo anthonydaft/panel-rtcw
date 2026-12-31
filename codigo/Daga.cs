@@ -47,8 +47,12 @@ public static class Daga
     {
         var (x, y) = (new FileInfo(Path.Combine(a, Baneos)), new FileInfo(Path.Combine(b, Baneos)));
         if (!x.Exists && !y.Exists) return;
-        if (!y.Exists || x.Exists && x.LastWriteTimeUtc > y.LastWriteTimeUtc) x.CopyTo(y.FullName, true);
-        else if (!x.Exists || y.LastWriteTimeUtc > x.LastWriteTimeUtc) y.CopyTo(x.FullName, true);
+        try
+        {
+            if (!y.Exists || x.Exists && x.LastWriteTimeUtc > y.LastWriteTimeUtc) x.CopyTo(y.FullName, true);
+            else if (!x.Exists || y.LastWriteTimeUtc > x.LastWriteTimeUtc) y.CopyTo(x.FullName, true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }      // carpeta de solo lectura: quedan en la otra
     }
 
     static string Huella(string f)

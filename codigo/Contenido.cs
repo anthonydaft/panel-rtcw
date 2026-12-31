@@ -99,6 +99,22 @@ public static class Contenido
         return new(mapas, paquetes, enCurso);
     }
 
+    /// <summary>Archivos del juego que faltan o están dañados. El motor los salta sin decir nada y luego falla el mapa.</summary>
+    /// <returns>Lo que puede impedir jugar, y lo que está mal descargado pero no estorba.</returns>
+    public static (List<string> Graves, List<string> Ajenos) Faltas(Edicion ed, string carpeta, string rtcw)
+    {
+        List<string> r = [], ajenos = []; var dir = Path.Combine(carpeta, ed.Principal);
+        string[] hacen = ed.PorRcon ? ["mp_pak0.pk3"] : ["pak0.pk3", "sp_pak1.pk3"];
+        if (!ed.PorRcon && !File.Exists(Path.Combine(dir, "sp_pak_coop1.pk3"))) r.Add($"Falta sp_pak_coop1.pk3 en {dir}.");
+        foreach (var f in hacen) if (!File.Exists(Path.Combine(rtcw, "Main", f)) && !File.Exists(Path.Combine(dir, f))) r.Add($"Falta {f} en {Path.Combine(rtcw, "Main")}.");
+        foreach (var f in Archivos(dir).Concat(Archivos(Path.Combine(rtcw, "Main"))).Where(f => f.EndsWith(".pk3", StringComparison.OrdinalIgnoreCase)))
+            try { using var z = ZipFile.OpenRead(f); _ = z.Entries.Count; }
+            catch (InvalidDataException) when (Firma(f) is { } otro) { ajenos.Add($"{Path.GetFileName(f)} es un {otro} con otro nombre y el juego no lo lee. Ábrelo con 7-Zip o WinRAR y saca lo que lleva dentro ({Path.GetDirectoryName(f)})."); }
+            catch (InvalidDataException) { r.Add($"{Path.GetFileName(f)} está dañado o incompleto ({Path.GetDirectoryName(f)})."); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return (r, ajenos);
+    }
+
     static bool Reciente(FileInfo f) => DateTime.Now - f.LastWriteTime < TimeSpan.FromMinutes(3);
     static IEnumerable<string> Sub(string c) { try { return c != "" && Directory.Exists(c) ? Directory.GetDirectories(c) : []; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; } }
     static IEnumerable<string> Archivos(string c)

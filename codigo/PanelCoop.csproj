@@ -9,7 +9,7 @@
     <SatelliteResourceLanguages>es</SatelliteResourceLanguages>
     <RootNamespace>PanelCoop</RootNamespace>
     <AssemblyName>PanelRTCW</AssemblyName>
-    <Version>1.0.2</Version>
+    <Version>1.0.3</Version>
     <Product>Panel RTCW</Product>
     <AssemblyTitle>Panel RTCW</AssemblyTitle>
     <Company>Anthonydaft</Company>

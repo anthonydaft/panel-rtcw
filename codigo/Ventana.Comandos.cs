@@ -61,7 +61,7 @@ public partial class Ventana
             if (mostrar) foreach (var l in r.Take(400)) Escribir(l, "Texto");
             return true;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Escribir(ex.Message, "Rojo"); return false; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Escribir(Rutas.Explicar(ex), "Rojo"); return false; }
     }
 
     void PrepararJuego()

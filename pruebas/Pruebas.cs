@@ -136,6 +136,32 @@ Console.WriteLine("Lógica");
         File.WriteAllText(A("panel/" + Daga.Baneos), "nuevo"); Daga.Igualar(A("juego"), A("panel"));
         Igual("daga: y los devuelve", "nuevo", File.ReadAllText(A("juego/" + Daga.Baneos))); Directory.Delete(dir, true);
     }
+    {
+        string P(double w, double h) { var (v, mw, mh) = Pantalla.Encajar(new(0, 0, w, h), 1180, 850, 980, 620); return FormattableString.Invariant($"{v.X},{v.Y} {v.Ancho}x{v.Alto} min {mw}x{mh}"); }
+        Igual("pantalla grande: la ventana de siempre", "370,95 1180x850 min 980x620", P(1920, 1040));
+        Igual("portátil de 1366x768: cabe entera", "93,0 1180x728 min 980x620", P(1366, 728));
+        Igual("1920x1080 al 150 %: cabe entera", "50,0 1180x680 min 980x620", P(1280, 680));
+        Igual("1366x768 al 125 %: baja también el mínimo", "0,0 1093x574 min 980x574", P(1093, 574));
+        Igual("800x600: cabe entera", "0,0 800x560 min 800x560", P(800, 560));
+        Ok("pantalla de prueba", Pantalla.Leer("1366x728", 0, 0) is { Ancho: 1366, Alto: 728 } && Pantalla.Leer("x", 0, 0) == null && Pantalla.Leer(null, 0, 0) == null);
+    }
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "PanelCoopBloque1"); if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        string A(string n) => Path.Combine(dir, n); foreach (var x in new[] { "coop/coopmain", "rtcw/Main" }) Directory.CreateDirectory(A(x));
+        void Pk(string n) { using var z = System.IO.Compression.ZipFile.Open(A(n), System.IO.Compression.ZipArchiveMode.Create); z.CreateEntry("a"); }
+        Pk("rtcw/Main/pak0.pk3"); Pk("rtcw/Main/sp_pak1.pk3"); Pk("coop/coopmain/sp_pak_coop1.pk3");
+        Igual("juego completo: ningún aviso", 0, Contenido.Faltas(Edicion.Coop, A("coop"), A("rtcw")).Graves.Count);
+        File.Delete(A("coop/coopmain/sp_pak_coop1.pk3")); File.WriteAllText(A("rtcw/Main/sp_pak1.pk3"), "PK roto");
+        File.WriteAllText(A("rtcw/Main/z_voces.pk3"), "Rar!\u001a\u0007 lo que sea");
+        var (f, otros) = Contenido.Faltas(Edicion.Coop, A("coop"), A("rtcw"));
+        Ok("un RAR con nombre de .pk3 se explica aparte", otros is [var rar] && rar.Contains("z_voces.pk3 es un RAR"), string.Join(" | ", otros));
+        Ok("avisa del que falta y del dañado", f.Count == 2 && f[0].StartsWith("Falta sp_pak_coop1") && f[1].Contains("sp_pak1.pk3 está dañado"), string.Join(" | ", f));
+        Ok("carpeta normal: se puede escribir y no deja restos", Rutas.PuedeEscribir(A("coop/nueva/otra")) && Directory.GetFiles(A("coop")).Length == 0);
+        Ok("ruta sin acentos: sirve aunque no exista", Servidor.Admite(A("coop/x/y"), A("coop")) && !Servidor.Admite(A("coop/ñandú"), A("rtcw")));
+        var ex = Rutas.Explicar(new UnauthorizedAccessException(@"Access to the path 'D:\juegos\coop\panel_coop.cfg' is denied."));
+        Ok("explica en español que falta permiso", ex.StartsWith("Windows no deja") && ex.EndsWith(@"D:\juegos\coop"), ex);
+        Directory.Delete(dir, true);
+    }
     Igual("destruction solo admite puntos de control", "7", Multijugador.Modo("mp_destruction", "5"));
     Igual("beach no admite puntos de control", "5", Multijugador.Modo("mp_beach", "7"));
     Igual("base admite el modo pedido", "7", Multijugador.Modo("mp_base", "7"));

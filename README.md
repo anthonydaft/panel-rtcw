@@ -1,4 +1,4 @@
-# Panel RTCW 1.0.2
+# Panel RTCW 1.0.3
 
 Panel de administración en español para servidores de **RealRTCW Coop** y del **multijugador de Return to Castle Wolfenstein**: opciones, mapas, trucos, contraseñas, bots, terminal y contenido descargado, todo con botones.
 
@@ -9,11 +9,11 @@ Panel de administración en español para servidores de **RealRTCW Coop** y del 
 ![Página de bots del panel](imagenes/bots.png)
 
 ## Instalar
-Descarga `PanelRTCW-Instalador-1.0.2.exe` desde la sección [Releases](../../releases/latest) y ábrelo. No pide permisos de administrador ni descarga nada. Se quita desde *Configuración > Aplicaciones*.
+Descarga `PanelRTCW-Instalador-1.0.3.exe` desde la sección [Releases](../../releases/latest) y ábrelo. No pide permisos de administrador ni descarga nada. Se quita desde *Configuración > Aplicaciones*.
 
 El archivo no tiene firma digital, así que Windows puede avisar de "editor desconocido": pulsa **Más información > Ejecutar de todas formas**. Puedes comprobar que es el original comparando su SHA-256 con el de la página de la versión.
 
-Instalación sin ventanas: `PanelRTCW-Instalador-1.0.2.exe /silencioso /carpeta="C:\Ruta" /sinescritorio`
+Instalación sin ventanas: `PanelRTCW-Instalador-1.0.3.exe /silencioso /carpeta="C:\Ruta" /sinescritorio`
 
 ## Qué hace
 - Enciende, detiene y reinicia el servidor, con la terminal integrada y comandos en tiempo real.
@@ -22,6 +22,7 @@ Instalación sin ventanas: `PanelRTCW-Instalador-1.0.2.exe /silencioso /carpeta=
 - Cuchillos como en RealRTCW en el servidor coop: se lanzan con el disparo alterno, recto y girando, y matan de uno a la tropa normal. Los demás jugadores no instalan nada.
 - Imagen más clara para el motor gráfico moderno.
 - Bots, modos y rotación de mapas en el multijugador.
+- Se adapta a pantallas pequeñas y a carpetas con acentos o de solo lectura, y avisa si falta o está dañado un `.pk3`.
 - Buscador con todos los comandos y variables que lista el motor, explicados en español.
 
 ![Página de trucos del panel](imagenes/trucos.png)

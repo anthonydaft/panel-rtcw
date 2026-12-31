@@ -19,7 +19,11 @@ public class Perfil
     public bool AsignarTeclas { get; set; } = true;
     public string RedCliente { get; set; } = "";
     public string DireccionPublica { get; set; } = "";
+    /// <summary>Dirección de este PC para la descarga rápida; vacía = la elige el panel.</summary>
+    public string DireccionWeb { get; set; } = "";
     public bool Relanzar { get; set; } = true;
+    /// <summary>Carpeta de datos de su servidor; ver Lugares.Separar.</summary>
+    public int Espacio { get; set; }
 
     public string this[Opcion o]
     {
@@ -31,13 +35,17 @@ public class Perfil
     [System.Text.Json.Serialization.JsonIgnore] public bool Bots => Ed.PorRcon && Valor(Multijugador.Bots) == "1";
     [System.Text.Json.Serialization.JsonIgnore] public bool Trucos => Valor(Catalogo.Trucos) == "1";
 
-    [System.Text.Json.Serialization.JsonIgnore] public bool LanzaCuchillos => Ed.PorRcon ? Bots && Valor("g_throwableKnives") != "0" : Valor("g_throwKnives") != "0";
+    [System.Text.Json.Serialization.JsonIgnore] public bool LanzaCuchillos => Ed.EsEt ? false : Ed.EsMp ? Bots && Valor("g_throwableKnives") != "0" : Valor("g_throwKnives") != "0";
     [System.Text.Json.Serialization.JsonIgnore] public bool ConDaga => !Ed.PorRcon && LanzaCuchillos && Valor(Daga.Opcion) == "1";
+    [System.Text.Json.Serialization.JsonIgnore] public bool ConTorretas => !Ed.PorRcon && Valor(Daga.Torretas) == "1";
+    /// <summary>Hace falta la lógica del panel. Con trucos también, por "Armas normales".</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public bool ConLogica => !Ed.PorRcon && (ConDaga || ConTorretas || ConMapa || Trucos);
+    [System.Text.Json.Serialization.JsonIgnore] public bool ConMapa => Valor(EnVivo.Opcion) == "1";
 
     public Perfil Copia(string nombre)
     {
         var p = JsonSerializer.Deserialize<Perfil>(JsonSerializer.Serialize(this))!;
-        p.Nombre = nombre;
+        p.Nombre = nombre; p.Espacio = 0;
         p.Normalizar();
         return p;
     }
@@ -46,13 +54,16 @@ public class Perfil
     {
         // El archivo puede venir editado a mano o dañado: nunca debe impedir que el panel abra.
         Valores = Sano(Valores); Extras = Sano(Extras);
-        if (Edicion != "mp") Edicion = "coop";
+        Edicion = PanelCoop.Edicion.De(Edicion).Id;
         if (string.IsNullOrWhiteSpace(Nombre)) Nombre = "Sin nombre";
-        if (string.IsNullOrWhiteSpace(Mapa)) Mapa = Ed.Mapas[Ed.PorRcon ? 2 : 0].Id;
+        if (string.IsNullOrWhiteSpace(Mapa)) Mapa = Ed.MapaInicial;
         RedCliente = Catalogo.RedCliente.Any(r => r.Id == RedCliente) ? RedCliente : "";
-        DireccionPublica ??= "";
+        if (Espacio is < 2 or > 999) Espacio = 0;
+        DireccionPublica ??= ""; DireccionWeb ??= "";
         Teclas = Sano(Teclas);
-        foreach (var t in Catalogo.Teclas) Teclas.TryAdd(t.Cmd, t.Tecla);
+        // Un perfil de Enemy Territory nace con las teclas del coop, que ahí ya tienen uso.
+        if (Ed.EsEt && Teclas.ContainsKey(Catalogo.DarCuchillos)) Teclas.Clear();
+        foreach (var t in Ed.Trucos) Teclas.TryAdd(t.Cmd, t.Tecla);
     }
     /// <summary>Quita valores nulos y claves repetidas (gana la última).</summary>
     public static Dictionary<string, string> Sano(Dictionary<string, string>? d)
@@ -86,7 +97,8 @@ public class Perfil
         foreach (var o in Ed.Opciones.Where(o => !o.Arranque && o.Cvar[0] != '@'))
             sb.Append($"set {o.Cvar} \"{Limpiar(this[o])}\"\r\n");
         foreach (var (k, v) in Extras) sb.Append($"set {k} \"{Limpiar(v)}\"\r\n");
-        if (Ed.PorRcon) sb.Append($"set g_gametype \"{Multijugador.Modo(Mapa, Valor("g_gametype"))}\"\r\n").Append(Multijugador.CfgRotacion(this));
+        if (!Ed.PorRcon) foreach (var o in Daga.Ordenes(this)) sb.Append(o + "\r\n");
+        if (Ed.PorRcon) sb.Append($"set g_gametype \"{Ed.Modo(Mapa, Valor("g_gametype"))}\"\r\n").Append(Ed.CfgRotacion(this));
         return sb.ToString();
     }
 
@@ -94,7 +106,7 @@ public class Perfil
     public static Perfil Importar(string texto, string nombre, string edicion = "coop")
     {
         var p = new Perfil { Nombre = nombre, Edicion = edicion };
-        if (edicion == "mp") p.Mapa = "mp_beach";
+        p.Mapa = p.Ed.MapaInicial;
         p.Valores["dedicated"] = "2";
         foreach (var linea in texto.Split('\n').Select(l => l.Trim()))
         {
@@ -118,6 +130,13 @@ public class Datos
     public string CarpetaCoop { get; set; } = "";
     public string CarpetaMp { get; set; } = "";
     public string CarpetaRtcw { get; set; } = "";
+    /// <summary>Enemy Territory de Steam y, si está, ET: Legacy.</summary>
+    public string CarpetaEt { get; set; } = "";
+    public string CarpetaEtl { get; set; } = "";
+    /// <summary>Usar el servidor original aunque esté ET: Legacy.</summary>
+    public bool EtDeSteam { get; set; }
+    /// <summary>Con qué Enemy Territory se entra a jugar: "legacy" o el de Steam.</summary>
+    public string EtJuego { get; set; } = "";
     /// <summary>Entrar al multijugador con el WolfMP.exe de 2001 en lugar del moderno.</summary>
     public bool ClienteClasico { get; set; }
     /// <summary>Sonido de los botones: "real", "clasico" o "no".</summary>
@@ -137,8 +156,10 @@ public class Datos
     public Dictionary<string, string> TeclasJuego { get; set; } = [];
     public Dictionary<string, string> JuegoMp { get; set; } = [];
     public Dictionary<string, string> TeclasMp { get; set; } = [];
-    public Dictionary<string, string> AjustesDe(Edicion e) => e.PorRcon ? JuegoMp : Juego;
-    public Dictionary<string, string> TeclasDe(Edicion e) => e.PorRcon ? TeclasMp : TeclasJuego;
+    public Dictionary<string, string> JuegoEt { get; set; } = [];
+    public Dictionary<string, string> TeclasEt { get; set; } = [];
+    public Dictionary<string, string> AjustesDe(Edicion e) => e.EsEt ? JuegoEt : e.EsMp ? JuegoMp : Juego;
+    public Dictionary<string, string> TeclasDe(Edicion e) => e.EsEt ? TeclasEt : e.EsMp ? TeclasMp : TeclasJuego;
 
     /// <summary>Tecla para lanzar el cuchillo; el juego no la trae asignada.</summary>
     public string TeclaCuchillo { get; set; } = "V";
@@ -156,10 +177,10 @@ public class Datos
         var sb = new StringBuilder("// Generado por Panel Coop al entrar a jugar.\r\n");
         foreach (var (k, v) in AjustesDe(p.Ed)) sb.Append($"seta {k} \"{Perfil.Limpiar(v)}\"\r\n");
         if (p.Trucos && p.AsignarTeclas) foreach (var (c, t) in p.Teclas) sb.Append($"bind {t} \"{Perfil.Limpiar(c)}\"\r\n");
-        sb.Append($"set cuchillos \"{Catalogo.OrdenCuchillos}\"\r\n");
+        if (!p.Ed.EsEt) sb.Append($"set cuchillos \"{Catalogo.OrdenCuchillos}\"\r\n");
         foreach (var (t, c) in TeclasCuchillo(p, PanelCoop.Juego.Teclas().GetValueOrDefault(Daga.Boton))) sb.Append($"bind {t} \"{c}\"\r\n");
         foreach (var (t, c) in TeclasDe(p.Ed)) sb.Append($"bind {t} \"{Perfil.Limpiar(c)}\"\r\n");
-        return sb.Append($"bind {PanelCoop.Juego.Tecla} \"exec {PanelCoop.Juego.Orden}\"\r\n").ToString();
+        return sb.Append($"bind {PanelCoop.Juego.TeclaViva} \"exec {PanelCoop.Juego.Orden}\"\r\n").ToString();
     }
 
     /// <summary>Carpeta de perfiles.json; las pruebas la cambian.</summary>
@@ -174,8 +195,8 @@ public class Datos
         if (File.Exists(Ruta))
             try { d = JsonSerializer.Deserialize<Datos>(File.ReadAllText(Ruta)) ?? new(); }
             catch (Exception ex) when (ex is JsonException or NotSupportedException or ArgumentException) { d = new(); File.Copy(Ruta, Ruta + ".danado", true); }
-        d.CarpetaCoop ??= ""; d.CarpetaMp ??= ""; d.CarpetaRtcw ??= ""; d.Actual ??= "";
-        d.Juego = Perfil.Sano(d.Juego); d.JuegoMp = Perfil.Sano(d.JuegoMp); d.TeclasJuego = Perfil.Sano(d.TeclasJuego); d.TeclasMp = Perfil.Sano(d.TeclasMp); d.UltimoPerfil = Perfil.Sano(d.UltimoPerfil);
+        d.CarpetaCoop ??= ""; d.CarpetaMp ??= ""; d.CarpetaRtcw ??= ""; d.CarpetaEt ??= ""; d.CarpetaEtl ??= ""; d.Actual ??= "";
+        d.Juego = Perfil.Sano(d.Juego); d.JuegoMp = Perfil.Sano(d.JuegoMp); d.TeclasJuego = Perfil.Sano(d.TeclasJuego); d.TeclasMp = Perfil.Sano(d.TeclasMp); d.JuegoEt = Perfil.Sano(d.JuegoEt); d.TeclasEt = Perfil.Sano(d.TeclasEt); d.UltimoPerfil = Perfil.Sano(d.UltimoPerfil);
         d.Edicion = PanelCoop.Edicion.De(d.Edicion).Id;
         d.Vistos = [.. (d.Vistos ?? []).Where(v => v != null)];
         if (!Regex.IsMatch(d.TeclaCuchillo ?? "", "^(F1?[0-9]|[A-Z0-9])$")) d.TeclaCuchillo = "V";
@@ -194,6 +215,14 @@ public class Datos
         {
             var mp = d.CarpetaCoop == "" ? "" : Path.Combine(Path.GetDirectoryName(d.CarpetaCoop.TrimEnd('\\'))!, "mp");
             d.CarpetaMp = PanelCoop.Edicion.Mp.Valida(mp) ? mp : "";
+        }
+        if (!EtLegacy.EsJuego(d.CarpetaEt)) d.CarpetaEt = Rutas.Buscar("Wolfenstein Enemy Territory", EtLegacy.EsJuego) is { Length: > 0 } et ? et : Rutas.Programas("Wolfenstein - Enemy Territory", EtLegacy.EsJuego);
+        if (!EtLegacy.Es(d.CarpetaEtl)) d.CarpetaEtl = EtLegacy.Es(EtLegacy.Carpeta) ? EtLegacy.Carpeta : Rutas.Programas("ETLegacy", EtLegacy.Es);
+        if (d.Perfiles.All(p => p.Edicion != "et"))
+        {
+            var amigos = new Perfil { Nombre = "ET con amigos", Edicion = "et", Mapa = "oasis" }; var bots = new Perfil { Nombre = "ET contra bots", Edicion = "et", Mapa = "oasis" };
+            bots.Valores[Multijugador.Bots] = "1";
+            foreach (var p in new[] { amigos, bots }) { while (d.Perfiles.Any(x => x.Nombre.Equals(p.Nombre, StringComparison.OrdinalIgnoreCase))) p.Nombre += " 2"; p.Normalizar(); d.Perfiles.Add(p); }
         }
         if (d.Perfiles.All(p => p.Edicion != "mp"))
         {
@@ -217,7 +246,7 @@ public class Datos
             foreach (var p in new[] { amigos, trucos })
             {
                 while (d.Perfiles.Any(x => x.Nombre.Equals(p.Nombre, StringComparison.OrdinalIgnoreCase))) p.Nombre += " Coop";
-                d.Perfiles.Add(p);
+                p.Normalizar(); d.Perfiles.Add(p);
             }
             d.Perfiles = [.. d.Perfiles.OrderBy(p => p.Edicion)];
         }

@@ -72,10 +72,10 @@
   <Style x:Key="Nav" TargetType="RadioButton">
     <Setter Property="Foreground" Value="{StaticResource Texto}"/><Setter Property="FontFamily" Value="{StaticResource Letra}"/><Setter Property="FontSize" Value="13.5"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
-      <Border x:Name="F" Background="#0B0A09" CornerRadius="3" Padding="1" Margin="10,2" SnapsToDevicePixels="True"><Grid>
+      <Border x:Name="F" Background="#0B0A09" CornerRadius="3" Padding="1" Margin="10,1" SnapsToDevicePixels="True"><Grid>
         <Border x:Name="B" Background="#E01B1916" BorderBrush="#3B3832" BorderThickness="1" CornerRadius="2"/>
         <Border x:Name="L" Background="{StaticResource Brillo}" CornerRadius="2" Visibility="Collapsed"/>
-        <DockPanel Margin="10,6">
+        <DockPanel Margin="10,4.5">
           <TextBlock x:Name="I" Text="{TemplateBinding Tag}" FontFamily="Segoe MDL2 Assets" FontSize="14" Width="26" VerticalAlignment="Center" Foreground="{StaticResource Acento}"/>
           <ContentPresenter VerticalAlignment="Center"/></DockPanel></Grid></Border>
       <ControlTemplate.Triggers>

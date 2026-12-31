@@ -99,9 +99,9 @@ public partial class Ventana
     void PaginaContenido()
     {
         Pagina.Children.Add(Titulo("Contenido"));
-        Pagina.Children.Add(Nota("Lo que descargues aparece aquí solo, sin reiniciar el panel: archivos .pk3, mods"
-            + (Ed.PorRcon ? " y lo que tu juego baja de otros servidores." : ", suscripciones del Steam Workshop y lo que tu juego baja de otros servidores.")
-            + " También puedes arrastrar un .pk3 o .zip a esta ventana. Quien entre a tu servidor necesita tener el mismo contenido."));
+        Pagina.Children.Add(Nota("Lo que descargues aparece aquí solo, sin reiniciar el panel: archivos .pk3" + (Ed.EsEt ? "" : ", mods")
+            + (Ed.EsEt ? " y lo que ET: Legacy baja de otros servidores. En este juego, quien entra recibe solo los mapas que le falten." : Ed.PorRcon ? " y lo que tu juego baja de otros servidores." : ", suscripciones del Steam Workshop y lo que tu juego baja de otros servidores.")
+            + " También puedes arrastrar un .pk3 o .zip a esta ventana." + (Ed.EsEt ? "" : " Quien entre a tu servidor necesita tener el mismo contenido.")));
         Pagina.Children.Add(new WrapPanel { Children = {
             Boton("Añadir archivos", () =>
             {
@@ -119,7 +119,7 @@ public partial class Ventana
             {
                 var partes = new List<string>();
                 if (p.Mapas > 0) partes.Add(p.Mapas == 1 ? "1 mapa" : $"{p.Mapas} mapas");
-                if (p.Individuales > 0) partes.Add(Ed.PorRcon ? $"{p.Individuales} de campaña, no sirven en el multijugador" : $"{p.Individuales} solo para un jugador: sin guion cooperativo, cerrarían el servidor");
+                if (p.Individuales > 0) partes.Add(Ed.EsEt ? $"{p.Individuales} de otro juego, no sirven aquí" : Ed.PorRcon ? $"{p.Individuales} de campaña, no sirven en el multijugador" : $"{p.Individuales} solo para un jugador: sin guion cooperativo, cerrarían el servidor");
                 if (p.Mapas + p.Individuales == 0) partes.Add("sin mapas: voces, texturas u otros");
                 if (p.Modos.Length > 0) partes.Add("modos: " + string.Join(", ", p.Modos.Select(m => m.Texto)));
                 partes.Add($"{p.Archivos} archivos, {(p.Bytes > 1L << 30 ? $"{p.Bytes / 1073741824.0:n1} GB" : $"{p.Bytes / 1048576.0:n0} MB")}");
@@ -131,7 +131,7 @@ public partial class Ventana
         }
     }
 
-    string DestinoContenido => Path.Combine(Ed.Carpeta(datos), Ed.PorRcon ? "Main" : "main");
+    string DestinoContenido => Ed.EsEt ? Path.Combine(datos.CarpetaEt, "etmain") : Path.Combine(Ed.Carpeta(datos), Ed.PorRcon ? "Main" : "main");
     void AbrirCarpeta(string c)
     {
         try { Directory.CreateDirectory(c); Process.Start(new ProcessStartInfo(c) { UseShellExecute = true }); }

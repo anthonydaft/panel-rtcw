@@ -10,5 +10,7 @@ pruebas/resultado.txt
 perfiles.json*
 errores.log
 respaldo_configuracion_*.cfg
-servidor_mp/
+servidor_mp*/
+servidor_et*/
+etlegacy/
 biblioteca/

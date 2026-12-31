@@ -37,10 +37,14 @@ public static class Catalogo
         new("g_maxspawnpoints", "Puntos manuales por mapa", "0 = sin límite. Solo con puntos manuales.", N, "0", M, "Reglas"),
         new("g_spawnInvul", "Segundos invulnerable al reaparecer", "", N, "5", V, "Reglas"),
         new("g_throwKnives", "Lanzar cuchillos", "Cuántos lleva cada jugador al aparecer. Se pueden recoger del suelo.", L, "0", V, "Reglas", [("0","No"),("1","1"),("5","5"),("10","10"),("-1","Sin límite")]),
-        new(Daga.Opcion, "Lanzarlos como en RealRTCW", "Con el disparo alterno: sale recto, girando como una daga, y mata de uno a la tropa normal. Apagado: el del coop, más lento y débil.", I, "1", S, "Reglas"),
+        new(Daga.Opcion, "Lanzarlos como en RealRTCW", "Con el disparo alterno: sale recto, girando como una daga, y mata de uno a la tropa normal. Apagado: el del coop, más lento y débil.", I, "1", V, "Reglas"),
+        new(Daga.Torretas, "Torretas MG42 siempre listas", "No se rompen con explosiones y se pueden usar también con un arma de mira. Apagado: como en el juego.", I, "1", V, "Reglas"),
         new("g_shove", "Empujar compañeros", "", I, "0", V, "Reglas"),
         new("g_doWarmup", "Calentamiento antes de empezar", "", I, "0", V, "Reglas"),
         new("g_allowVote", "Permitir votaciones", "", I, "1", V, "Reglas"),
+
+        // Mapa en vivo
+        new(EnVivo.Opcion, "Permitir el mapa en vivo", "Deja que el panel lea dónde está cada jugador. Solo lo ves tú, aquí; tus amigos no instalan nada.", I, "1", S, "EnVivo"),
 
         // Trucos
         new(Trucos, "Permitir trucos en el servidor", "Autoriza modo dios, noclip y give. Cada jugador los usa desde su juego.", I, "1", S, "Trucos"),
@@ -140,6 +144,10 @@ public static class Catalogo
         ("give all", "Todas las armas y munición", "F6"), ("give health", "Curarse", "F7"), ("give ammo", "Solo munición", "F8"),
         (DarCuchillos, "Darme cuchillos", "K"),
     ];
+
+    /// <summary>En el coop hay uno más, que añade la lógica del panel: armas y munición sin miras, explosivos ni objetos de misión.</summary>
+    public const string ArmasNormales = "give normal";
+    public static readonly (string Cmd, string Nombre, string Tecla)[] TeclasCoop = [.. Teclas[..3], (ArmasNormales, "Armas normales", "F10"), .. Teclas[3..]];
 
     public static readonly (string Id, string Texto, string[] Args)[] RedCliente =
     [

@@ -9,7 +9,7 @@ namespace PanelCoop;
 /// <summary>Dónde vive cada cosa. El panel funciona instalado o suelto en una carpeta.</summary>
 public static class Rutas
 {
-    public const string Version = "1.0.3";
+    public const string Version = "2.2.0";
     public static readonly string Programa = AppContext.BaseDirectory;
     /// <summary>El instalador deja esta marca; sin ella el panel guarda todo a su lado (modo portátil).</summary>
     public static readonly bool Instalado = File.Exists(Path.Combine(Programa, "instalado.txt"));
@@ -57,6 +57,10 @@ public static class Rutas
         foreach (var g in Gog()) foreach (var c in new[] { g, Path.Combine(g, Path.GetFileName(relativa)) }) if (vale(c)) return c;
         return "";
     }
+
+    /// <summary>Lo instalado aparte, sin Steam.</summary>
+    public static string Programas(string nombre, Func<string, bool> vale) =>
+        new[] { Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.ProgramFiles }.Select(f => Path.Combine(Environment.GetFolderPath(f), nombre)).FirstOrDefault(vale) ?? "";
 
     static IEnumerable<string> Bibliotecas()
     {

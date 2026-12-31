@@ -28,14 +28,25 @@ public record Entrada(bool Servidor, bool Comando, string Nombre, string Detalle
 public static class Juego
 {
     public const string Orden = "panel_orden.cfg", Config = "panel_juego.cfg", Tecla = "F13";
+    /// <summary>El programa con el que se juega, cuando no es el único posible.</summary>
+    static Cliente? propio;
+    public static string TeclaViva => propio?.Tecla ?? Tecla;
+    public static void Preparar(Edicion ed, Datos d) { Ed = ed; propio = ed.Cliente(d); }
     static readonly SemaphoreSlim turno = new(1);
     /// <summary>Juego que se está manejando ahora.</summary>
     public static Edicion Ed = Edicion.Coop;
 
     /// <summary>Solo para pruebas: carpeta de datos alternativa, con el juego en una ventana pequeña y sin sonido.</summary>
     public static readonly string? Prueba = Environment.GetEnvironmentVariable("PANELCOOP_PRUEBA");
-    public static string Documentos => Prueba ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), Ed.Docs);
-    public static string CfgUsuario => Path.Combine(Documentos, Ed.DocsPrincipal, Ed.CfgUsuario);
+    public static string Documentos => Prueba ?? (propio is { Casa.Length: > 0 } ? propio.Casa : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), Ed.Docs));
+    public static string CfgUsuario => Ed.EsEt ? CfgDePerfil() : Path.Combine(Documentos, Ed.DocsPrincipal, Ed.CfgUsuario);
+
+    /// <summary>Enemy Territory guarda una configuración por mod y por perfil de jugador: sirve la última que usó.</summary>
+    static string CfgDePerfil()
+    {
+        var todas = new[] { "legacy", "etmain" }.Select(m => Path.Combine(Documentos, m)).SelectMany(m => new[] { m }.Concat(Directory.Exists(Path.Combine(m, "profiles")) ? Directory.GetDirectories(Path.Combine(m, "profiles")) : []));
+        return todas.Select(c => Path.Combine(c, Ed.CfgUsuario)).Where(File.Exists).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault() ?? Path.Combine(Documentos, "legacy", Ed.CfgUsuario);
+    }
 
     public static bool Abierto
     {
@@ -43,20 +54,25 @@ public static class Juego
     }
 
     /// <summary>En el multijugador, servidor y juego son el mismo programa: se descarta el servidor.</summary>
-    static List<Process> Procesos() => [.. Process.GetProcessesByName(Path.GetFileNameWithoutExtension(Ed.ExeCliente)).Where(p => p.Id != Servidor.PidActual)];
+    static List<Process> Procesos() => [.. Process.GetProcessesByName(Path.GetFileNameWithoutExtension(propio?.Exe ?? Ed.ExeCliente)).Where(p => !Servidor.Propios.ContainsKey(p.Id))];
 
     static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> abiertas = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Donde el juego puede buscar sus .cfg: la carpeta normal y las armadas para contenido externo.</summary>
     public static IEnumerable<string> Carpetas(string coop)
     {
+        if (Ed.EsEt)
+        {
+            foreach (var m in new[] { "legacy", "etmain" }) yield return Directory.CreateDirectory(Path.Combine(Documentos, m)).FullName;
+            yield break;
+        }
         // Si no se puede escribir junto al juego, sirve su carpeta de Documentos: la mira antes que ninguna.
         var junto = Path.Combine(coop, Ed.Principal); var propia = Path.Combine(Documentos, Ed.DocsPrincipal);
         if (!abiertas.TryGetValue(junto, out var si)) abiertas[junto] = si = Rutas.PuedeEscribir(junto);
         if (!si) Directory.CreateDirectory(propia);
         yield return si ? junto : propia;
         if (!Ed.PorRcon && Directory.Exists(Servidor.CarpetaBiblioteca))
-            foreach (var b in Directory.GetDirectories(Servidor.CarpetaBiblioteca)) if (Directory.Exists(Path.Combine(b, Ed.Principal))) yield return Path.Combine(b, Ed.Principal);
+            foreach (var b in Directory.GetDirectories(Servidor.CarpetaBiblioteca).SelectMany(b => Regex.IsMatch(Path.GetFileName(b), @"^_s\d+$") ? Directory.GetDirectories(b) : [b])) if (Directory.Exists(Path.Combine(b, Ed.Principal))) yield return Path.Combine(b, Ed.Principal);
     }
 
     /// <returns>Lo que respondió el juego, o null si no leyó la orden.</returns>
@@ -66,7 +82,7 @@ public static class Juego
         try
         {
             // Cada mod escribe su registro en su propia carpeta.
-            var log = (Directory.Exists(Documentos) ? Directory.GetDirectories(Documentos) : []).Select(d => new FileInfo(Path.Combine(d, "rtcwconsole.log"))).Where(f => f.Exists).ToDictionary(f => f.FullName, f => f.Length);
+            var log = (Directory.Exists(Documentos) ? Directory.GetDirectories(Documentos) : []).Select(d => new FileInfo(Path.Combine(d, Ed.Registro))).Where(f => f.Exists).ToDictionary(f => f.FullName, f => f.Length);
             var fin = "PANEL_FIN_" + Environment.TickCount64;      // así se sabe cuándo terminó, por lento que vaya el disco
             foreach (var c in Carpetas(coop)) await File.WriteAllTextAsync(Path.Combine(c, Orden), string.Join("\r\n", ordenes) + $"\r\necho {fin}\r\n", Encoding.ASCII);
             foreach (var p in Procesos()) using (p) await Pulsar(p.Id);
@@ -77,7 +93,7 @@ public static class Juego
                 for (int k = 0; k < 80 && Nuevo(log)?.Contains(fin) != true; k++) await Task.Delay(100);
                 await Task.Delay(esperaMs);      // lo que contesta el servidor llega un poco después
                 t = Nuevo(log)!;
-                return [.. t[t.IndexOf("execing " + Orden)..].Split('\n').Skip(1).Select(l => Servidor.SinColor(l.TrimEnd('\r')).Replace("[skipnotify]", "")).Where(l => l.Trim() != "" && !l.StartsWith("WARNING: shader") && l != fin)];
+                return [.. t[t.IndexOf("execing " + Orden)..].Split('\n').Skip(1).Select(l => Servidor.SinColor(Ed.EsEt ? Servidor.SinHora(l.TrimEnd('\r')) : l.TrimEnd('\r')).Replace("[skipnotify]", "")).Where(l => l.Trim() != "" && !l.StartsWith("WARNING: shader") && l.Trim() != fin)];
             }
             return null;
         }
@@ -101,9 +117,10 @@ public static class Juego
     {
         List<IntPtr> v = [];
         EnumWindows((h, _) => { GetWindowThreadProcessId(h, out var d); if (d == pid && IsWindowVisible(h)) v.Add(h); return true; }, 0);
-        foreach (var h in v) PostMessage(h, 0x100, 0x7C, 1 | 0x64 << 16);
+        int vk = propio?.Vk ?? 0x7C, sc = propio?.Sc ?? 0x64;
+        foreach (var h in v) PostMessage(h, 0x100, vk, 1 | sc << 16);
         await Task.Delay(60);
-        foreach (var h in v) PostMessage(h, 0x101, 0x7C, unchecked((nint)(int)(0xC0000001 | 0x64 << 16)));
+        foreach (var h in v) PostMessage(h, 0x101, vk, unchecked((nint)(int)(0xC0000001 | (uint)sc << 16)));
     }
 
     /// <summary>Valores guardados en la configuración del juego.</summary>

@@ -23,8 +23,8 @@ public static class Contenido
     static readonly ConcurrentDictionary<string, (long, DateTime, Indice?, string?)> leidos = new(StringComparer.OrdinalIgnoreCase);
 
     // Lo que ya viene con los juegos no es una novedad.
-    static readonly Regex deSerie = new(@"^(bin|sp_pak_coop1|z_realrtcw_textures|z_zrealrtcw_scripts|zz_realrtcw_coop|pak0|sp_pak[1-4]|mp_pak[0-5]|mp_pakmaps[0-6]|mp_bin0?|mp_rend2_shaders0|mp_znewmenu0)\.pk3$", RegexOptions.IgnoreCase);
-    static readonly HashSet<string> noMods = new(StringComparer.OrdinalIgnoreCase) { "coopmain", "main", "docs", "extra", "pb", "gl", "omni-bot", "omnibot", "EE", "PanelCoop", "PanelRTCW" };
+    static readonly Regex deSerie = new(@"^(bin|sp_pak_coop1|z_realrtcw_textures|z_zrealrtcw_scripts|zz_realrtcw_coop|pak0|sp_pak[1-4]|mp_pak[0-5]|mp_pakmaps[0-6]|mp_bin0?|mp_rend2_shaders0|mp_znewmenu0|pak[12]|legacy_v[\d.]+)\.pk3$", RegexOptions.IgnoreCase);
+    static readonly HashSet<string> noMods = new(StringComparer.OrdinalIgnoreCase) { "coopmain", "main", "docs", "extra", "pb", "gl", "omni-bot", "omnibot", "EE", "PanelCoop", "PanelRTCW", "etmain", "legacy" };
 
     public static string Workshop(Datos d)
     {
@@ -36,13 +36,13 @@ public static class Contenido
 
     /// <summary>Carpetas que conviene vigilar para enterarse de lo nuevo.</summary>
     public static IEnumerable<string> Vigiladas(Datos d, Edicion ed) =>
-        new[] { ed.Carpeta(d), d.CarpetaRtcw, Descargas(ed), ed.PorRcon ? "" : Workshop(d) }.Where(c => c != "" && Directory.Exists(c)).Distinct(StringComparer.OrdinalIgnoreCase);
+        new[] { ed.EsEt ? "" : ed.Carpeta(d), ed.Base(d), Descargas(ed), ed.PorRcon ? "" : Workshop(d) }.Where(c => c != "" && Directory.Exists(c)).Distinct(StringComparer.OrdinalIgnoreCase);
 
     public static Hallazgo Buscar(Datos d, Edicion ed)
     {
         var mapas = new List<Mapa>(); var paquetes = new List<Paquete>(); bool enCurso = false;
         var vistos = ed.Mapas.Select(m => m.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        string juego = ed.Carpeta(d);
+        string juego = ed.EsEt ? ed.Base(d) : ed.Carpeta(d);
 
         void Grupo(string nombre, string mod, string raiz, string mostrar, params string[] carpetas)
         {
@@ -64,11 +64,12 @@ public static class Contenido
             {
                 var arena = buenos.Select(b => b.I.Arenas.GetValueOrDefault(id)).LastOrDefault(a => a.Nombre != null);
                 var tipo = arena.Tipo ?? "";
-                bool vale = ed.PorRcon ? !ia.Contains(id) && !coop.Contains(id) && (guion.Contains(id) || cp.Contains(id) || tipo.Contains("wolf")) : coop.Contains(id);
+                bool vale = ed.EsEt ? !coop.Contains(id) && !cp.Contains(id) && !ia.Contains(id) && !tipo.Contains("wolfcp") && (guion.Contains(id) || tipo.Contains("wolf")) : ed.PorRcon ? !ia.Contains(id) && !coop.Contains(id) && (guion.Contains(id) || cp.Contains(id) || tipo.Contains("wolf")) : coop.Contains(id);
                 if (!vale) { individuales++; continue; }
                 vistos.Add(id); listos++;
                 var foto = buenos.Select(b => b.I.Fotos.GetValueOrDefault(id) is { } e ? b.Ruta + "|" + e : null).LastOrDefault(x => x != null) ?? "";
-                if (ed.PorRcon)
+                if (ed.EsEt) Territorio.ModosExtra[id] = Territorio.ModosDe(tipo);
+                else if (ed.PorRcon)
                     Multijugador.ModosExtra[id] = tipo.Contains("wolf")
                         ? string.Concat(tipo.Contains("wolfmp") ? "5" : "", tipo.Contains("wolfsw") ? "6" : "", tipo.Contains("wolfcp") ? "7" : "")
                         : string.Concat(guion.Contains(id) ? "56" : "", cp.Contains(id) ? "7" : "");
@@ -78,6 +79,13 @@ public static class Contenido
         }
 
         if (juego == "" || !Directory.Exists(juego)) return new([], [], false);
+        if (ed.EsEt)
+        {
+            // Los mods de Enemy Territory cambian las reglas y no llevan mapas propios: solo cuentan los mapas sueltos.
+            Grupo("Archivos añadidos", "", "", Path.Combine(juego, "etmain"), Path.Combine(juego, "etmain"));
+            var bajado = Descargas(ed); Grupo("Descargado al entrar a servidores", "", bajado, bajado, Path.Combine(bajado, "etmain"), Path.Combine(bajado, "legacy"));
+            return new(mapas, paquetes, enCurso);
+        }
         Grupo("Archivos añadidos", "", "", Path.Combine(juego, ed.PorRcon ? "Main" : "main"), [.. new[] { Path.Combine(juego, ed.Principal), Path.Combine(juego, "main"), d.CarpetaRtcw == "" ? "" : Path.Combine(d.CarpetaRtcw, "Main") }.Where(c => c != "").Distinct(StringComparer.OrdinalIgnoreCase)]);
         foreach (var baseMods in ed.PorRcon ? new[] { juego, d.CarpetaRtcw } : [juego])
             foreach (var m in Sub(baseMods).Where(m => !noMods.Contains(Path.GetFileName(m)))) Grupo(Titulo(m), Path.GetFileName(m), "", m, m);
@@ -103,11 +111,11 @@ public static class Contenido
     /// <returns>Lo que puede impedir jugar, y lo que está mal descargado pero no estorba.</returns>
     public static (List<string> Graves, List<string> Ajenos) Faltas(Edicion ed, string carpeta, string rtcw)
     {
-        List<string> r = [], ajenos = []; var dir = Path.Combine(carpeta, ed.Principal);
-        string[] hacen = ed.PorRcon ? ["mp_pak0.pk3"] : ["pak0.pk3", "sp_pak1.pk3"];
+        List<string> r = [], ajenos = []; var dir = Path.Combine(ed.EsEt ? rtcw : carpeta, ed.Principal); var original = Path.Combine(rtcw, ed.EsEt ? "etmain" : "Main");
+        string[] hacen = ed.EsEt ? ["pak0.pk3", "pak1.pk3", "pak2.pk3"] : ed.PorRcon ? ["mp_pak0.pk3"] : ["pak0.pk3", "sp_pak1.pk3"];
         if (!ed.PorRcon && !File.Exists(Path.Combine(dir, "sp_pak_coop1.pk3"))) r.Add($"Falta sp_pak_coop1.pk3 en {dir}.");
-        foreach (var f in hacen) if (!File.Exists(Path.Combine(rtcw, "Main", f)) && !File.Exists(Path.Combine(dir, f))) r.Add($"Falta {f} en {Path.Combine(rtcw, "Main")}.");
-        foreach (var f in Archivos(dir).Concat(Archivos(Path.Combine(rtcw, "Main"))).Where(f => f.EndsWith(".pk3", StringComparison.OrdinalIgnoreCase)))
+        foreach (var f in hacen) if (!File.Exists(Path.Combine(original, f)) && !File.Exists(Path.Combine(dir, f))) r.Add($"Falta {f} en {original}.");
+        foreach (var f in Archivos(dir).Concat(Archivos(original)).Distinct(StringComparer.OrdinalIgnoreCase).Where(f => f.EndsWith(".pk3", StringComparison.OrdinalIgnoreCase)))
             try { using var z = ZipFile.OpenRead(f); _ = z.Entries.Count; }
             catch (InvalidDataException) when (Firma(f) is { } otro) { ajenos.Add($"{Path.GetFileName(f)} es un {otro} con otro nombre y el juego no lo lee. Ábrelo con 7-Zip o WinRAR y saca lo que lleva dentro ({Path.GetDirectoryName(f)})."); }
             catch (InvalidDataException) { r.Add($"{Path.GetFileName(f)} está dañado o incompleto ({Path.GetDirectoryName(f)})."); }
@@ -199,27 +207,41 @@ public static class Contenido
         return lib;
     }
 
+    /// <summary>¿Lleva algún mapa? Los .pk3 de voces, menús o miras no deben entrar en un servidor.</summary>
+    public static bool TraeMapas(string archivo) => Leer(new FileInfo(archivo)).Item1 is { Mapas.Length: > 0 };
+
     /// <summary>Deja en la carpeta exactamente los .pk3 y .dll de los orígenes; si se repiten, gana el último.</summary>
-    public static void Enlazar(string destino, string _, params string[] origenes)
+    public static void Enlazar(string destino, string _, params string[] origenes) => Enlazar(destino, _, null, origenes);
+    /// <param name="vale">Si se da, solo se enlazan los .pk3 que acepte.</param>
+    public static void Enlazar(string destino, string _, Func<string, bool>? vale, params string[] origenes)
     {
         Directory.CreateDirectory(destino);
         var quiero = new Dictionary<string, FileInfo>(StringComparer.OrdinalIgnoreCase);
         foreach (var o in origenes.Where(Directory.Exists))
             foreach (var f in new DirectoryInfo(o).GetFiles())
-                if (f.Extension.ToLowerInvariant() is ".pk3" or ".dll" || f.Name.Equals("autoexec.coop.cfg", StringComparison.OrdinalIgnoreCase)) quiero[f.Name] = f;
+                if (vale != null ? f.Extension.Equals(".pk3", StringComparison.OrdinalIgnoreCase) && vale(f.FullName) : f.Extension.ToLowerInvariant() is ".pk3" or ".dll" || f.Name.Equals("autoexec.coop.cfg", StringComparison.OrdinalIgnoreCase)) quiero[f.Name] = f;
         foreach (var viejo in new DirectoryInfo(destino).GetFiles().Where(f => f.Extension.ToLowerInvariant() is ".pk3" or ".dll"))
             if (quiero.TryGetValue(viejo.Name, out var q) && q.Length == viejo.Length && q.LastWriteTimeUtc == viejo.LastWriteTimeUtc) quiero.Remove(viejo.Name);
             else viejo.Delete();
-        foreach (var f in quiero.Values)
-        {
-            var a = Path.Combine(destino, f.Name);
-            if (f.Extension.Equals(".cfg", StringComparison.OrdinalIgnoreCase)) { f.CopyTo(a, true); continue; }
-            if (CreateHardLink(a, f.FullName, 0)) continue;
-            // En otro disco no se puede enlazar: se copia, si no es enorme.
-            if (f.Length > 1_500_000_000 || new DriveInfo(Path.GetPathRoot(Path.GetFullPath(destino))!).AvailableFreeSpace < f.Length + 500_000_000)
-                throw new InvalidOperationException($"No pude preparar {f.Name}: está en otro disco y es demasiado grande para copiarlo.");
-            f.CopyTo(a, true); File.SetLastWriteTimeUtc(a, f.LastWriteTimeUtc);
-        }
+        foreach (var f in quiero.Values) Enlace(destino, f);
+    }
+
+    /// <summary>Añade archivos que falten, sin quitar ni reemplazar ninguno.</summary>
+    public static void Sumar(string destino, IEnumerable<string> archivos)
+    {
+        Directory.CreateDirectory(destino);
+        foreach (var f in archivos.Where(f => !File.Exists(Path.Combine(destino, Path.GetFileName(f))))) Enlace(destino, new FileInfo(f));
+    }
+
+    static void Enlace(string destino, FileInfo f)
+    {
+        var a = Path.Combine(destino, f.Name);
+        if (f.Extension.Equals(".cfg", StringComparison.OrdinalIgnoreCase)) { f.CopyTo(a, true); return; }
+        if (CreateHardLink(a, f.FullName, 0)) return;
+        // En otro disco no se puede enlazar: se copia, si no es enorme.
+        if (f.Length > 1_500_000_000 || new DriveInfo(Path.GetPathRoot(Path.GetFullPath(destino))!).AvailableFreeSpace < f.Length + 500_000_000)
+            throw new InvalidOperationException($"No pude preparar {f.Name}: está en otro disco y es demasiado grande para copiarlo.");
+        f.CopyTo(a, true); File.SetLastWriteTimeUtc(a, f.LastWriteTimeUtc);
     }
     [DllImport("kernel32", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool CreateHardLink(string nuevo, string existente, IntPtr nada);
 

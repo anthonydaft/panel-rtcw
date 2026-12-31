@@ -31,6 +31,7 @@
             <Ellipse x:Name="Luz" Width="10" Height="10" Margin="0,1,8,0" VerticalAlignment="Center" Stroke="#0B0A09"/>
             <TextBlock x:Name="TxtEstado" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
             <TextBlock x:Name="TxtDetalle" Foreground="{StaticResource Suave}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="TxtMas" Foreground="{StaticResource Acento}" Margin="8,0,0,0" VerticalAlignment="Center"/>
           </StackPanel>
         </StackPanel>
       </DockPanel>
@@ -46,7 +47,7 @@
       <DockPanel>
         <StackPanel DockPanel.Dock="Bottom" Margin="10,6,10,2">
           <Border Background="#E01B1916" BorderBrush="#0B0A09" BorderThickness="1" CornerRadius="3" Padding="9,7,9,9"><StackPanel>
-            <TextBlock Text="Perfil" Foreground="{StaticResource Suave}" Margin="0,0,0,4"/>
+            <TextBlock Text="Servidor elegido" Foreground="{StaticResource Suave}" Margin="0,0,0,4"/>
             <ComboBox x:Name="CmbPerfil" SelectionChanged="Perfil_Cambio" AutomationProperties.Name="Perfil"/>
             <Button Style="{StaticResource Boton}" Click="PerfilNuevo_Click" Margin="0,6,0,0" Padding="6,5">Guardar como nuevo</Button></StackPanel></Border>
         </StackPanel>

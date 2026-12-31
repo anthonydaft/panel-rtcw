@@ -8,6 +8,8 @@
 //                      (añade --1 o --2 para hacer solo la primera o la segunda mitad)
 //   pruebas --mapas    carga todos los mapas (o --mapas DESDE CUANTOS)
 //   pruebas --anadidos carga los mapas que tú hayas descargado (o --anadidos DESDE CUANTOS)
+//   pruebas --varios   dos servidores de cada juego encendidos a la vez
+//   pruebas --planos   dibuja el plano de todos los mapas; --vivo comprueba el mapa en vivo con servidores reales
 //   con --coop o --mp prueba solo uno de los dos juegos; si no, uno después del otro
 // Un proceso pesado a la vez, prioridad baja, y se niega a empezar con poca memoria libre.
 using System.Diagnostics;
@@ -119,6 +121,9 @@ Console.WriteLine("Lógica");
         Ok("deja lista la orden de tener cuchillos", y.CfgJuego(x).Contains("set cuchillos \"give knife;") && y.CfgJuego(x).Contains("bind K \"vstr cuchillos\""));
         string T(Perfil q, string? derecho) => string.Join(" | ", y.TeclasCuchillo(q, derecho).Select(z => z.Tecla + "=" + z.Orden));
         x.Valores[Daga.Opcion] = "1";
+        Ok("torretas: la lógica se carga por cualquiera de sus motivos", new Perfil { Valores = { [EnVivo.Opcion] = "0", [Daga.Torretas] = "0", [Catalogo.Trucos] = "1" } }.ConLogica && new Perfil { Valores = { [Daga.Torretas] = "1", [Catalogo.Trucos] = "0" } }.ConLogica && !new Perfil { Valores = { [EnVivo.Opcion] = "0", [Daga.Torretas] = "0", [Catalogo.Trucos] = "0" } }.ConLogica && !new Perfil { Edicion = "mp" }.ConLogica);
+        Ok("torretas: van en la configuración del coop y en ninguna otra", new Perfil().GenerarCfg().Contains("set g_mg42Always \"1\"") && new Perfil { Valores = { [Daga.Torretas] = "0" } }.GenerarCfg().Contains("set g_mg42Always \"0\"") && !new Perfil { Edicion = "mp" }.GenerarCfg().Contains("g_mg42Always") && !new Perfil().GenerarCfg().Contains("set @"));
+        { var c1 = new Perfil(); c1.Normalizar(); var m1 = new Perfil { Edicion = "mp" }; m1.Normalizar(); Ok("armas normales: F10 en el coop, y no aparece en el multijugador", c1.Teclas[Catalogo.ArmasNormales] == "F10" && !m1.Teclas.ContainsKey(Catalogo.ArmasNormales)); }
         Igual("daga: el botón derecho lanza y conserva lo que hacía", "V=+attack2 | MOUSE2=+attack2; +zoom", T(x, "+zoom"));
         Igual("daga: sin nada en el botón derecho deja el disparo alterno", "V=+attack2 | MOUSE2=+attack2; weapalt", T(x, null));
         Igual("daga: no toca el botón si ya lanza", "V=+attack2", T(x, "+attack2; weapalt"));
@@ -176,6 +181,19 @@ Console.WriteLine("Lógica");
 }
 
 await Estres.Contenidos(Ok);
+await PruebasEt.Logica(Ok);
+Varios.Logica(Ok);
+PruebasMapa.Logica(Ok);
+if (args.Contains("--planos")) { detallado = true; PruebasMapa.Planos(Ok, args.SkipWhile(x => x != "--planos").Skip(1).FirstOrDefault(Directory.Exists)); }
+if (args.Contains("--vivo")) { detallado = true; Memoria.FreeConsole(); bool todos = !args.Contains("--et") && !args.Contains("--coop") && !args.Contains("--mp"); await PruebasMapa.Motor(Ok, todos || args.Contains("--coop"), todos || args.Contains("--mp"), todos || args.Contains("--et")); return mal == 0 ? 0 : 1; }
+if (args.Contains("--varios")) { detallado = true; Memoria.FreeConsole(); await Varios.Motor(Ok); }
+if (args.Contains("--et"))
+{
+    detallado = true;
+    if (Process.GetProcessesByName("etlded").Concat(Process.GetProcessesByName("etded")).Any()) Ok("Enemy Territory cerrado", false, "cierra el servidor antes de probar");
+    else if (args.Contains("--jugar")) { Memoria.FreeConsole(); if (!args.Contains("--steam")) await PruebasEt.ConJuego(Ok, false); if (!args.Contains("--legacy")) await PruebasEt.ConJuego(Ok, true); }
+    else { Memoria.FreeConsole(); if (!args.Contains("--steam")) await PruebasEt.Motor(Ok, false); if (!args.Contains("--legacy")) await PruebasEt.Motor(Ok, true); }
+}
 if (args.Contains("--estres")) { detallado = true; Console.WriteLine("\nArchivos dañados"); Estres.Archivos(Ok); }
 int nm = Math.Max(Array.IndexOf(args, "--mapas"), Array.IndexOf(args, "--anadidos"));
 if (args.Contains("--estres") || nm >= 0)
@@ -184,7 +202,7 @@ if (args.Contains("--estres") || nm >= 0)
     else
     {
         detallado = true; Memoria.FreeConsole(); Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.BelowNormal;
-        foreach (var ed in Edicion.Todas.Where(ed => !(args.Contains("--coop") || args.Contains("--mp")) || args.Contains("--" + ed.Id)))
+        foreach (var ed in Edicion.Todas.Where(ed => !ed.EsEt && !(args.Contains("--coop") || args.Contains("--mp")) || args.Contains("--" + ed.Id)))
             if (nm < 0) await Estres.Motor(ed, Ok, args.Contains("--1") ? 1 : args.Contains("--2") ? 2 : 0);
             else await (args.Contains("--anadidos") ? (Func<Edicion, Action<string, bool, string?>, int, int, Task>)Estres.Anadidos : Estres.Mapas)(ed, Ok, args.Length > nm + 1 && int.TryParse(args[nm + 1], out var d0) ? d0 : 0, args.Length > nm + 2 && int.TryParse(args[nm + 2], out var c0) ? c0 : 99);
     }
@@ -196,7 +214,7 @@ if (conMotor)
     if (libre < MemoriaMinima) Ok("memoria suficiente", false, $"solo {libre:n1} GB libres; cierra programas y repite");
     // Un servidor de coop abierto no estorba: aquí se usan otra carpeta y otro puerto, y no se cierra nada por nombre.
     else if (Process.GetProcesses().Any(x => x.ProcessName.StartsWith("RTCWCoop") && x.ProcessName != "RTCWCoopDED.x64" || x.ProcessName.StartsWith("ioWolf") || x.ProcessName == "WolfMP")) Ok("juego cerrado", false, "cierra el juego y el servidor antes de probar");
-    else foreach (var ed in Edicion.Todas) if (!(args.Contains("--coop") || args.Contains("--mp")) || args.Contains("--" + ed.Id)) await ConMotor(ed);
+    else foreach (var ed in Edicion.Todas.Where(e => !e.EsEt)) if (!(args.Contains("--coop") || args.Contains("--mp")) || args.Contains("--" + ed.Id)) await ConMotor(ed);
 }
 Console.WriteLine($"\n{bien} bien, {mal} mal, {reloj.Elapsed.TotalSeconds:n1} s");
 return mal == 0 ? 0 : 1;
@@ -214,7 +232,7 @@ async Task ConMotor(Edicion ed)
     // Copia con enlaces: no ocupa disco y tus configuraciones no se tocan.
     var raiz = Path.Combine(Path.GetTempPath(), "PanelCoopPruebas"); var falso = Path.Combine(raiz, "coop");
     if (Directory.Exists(raiz)) Directory.Delete(raiz, true);
-    foreach (var sub in ed.PorRcon ? new[] { "", "Main", "omnibot" } : ["", "coopmain"])
+    foreach (var sub in ed.PorRcon ? new[] { "", "Main", "omnibot", @"omnibot\with_lua" } : ["", "coopmain"])
     {
         Directory.CreateDirectory(Path.Combine(falso, sub));
         foreach (var f in Directory.GetFiles(Path.Combine(origen, sub)).Where(f => Path.GetExtension(f).ToLowerInvariant() is ".exe" or ".dll" or ".pk3"))
@@ -273,6 +291,12 @@ async Task ConMotor(Edicion ed)
         var no = await Rechazadas(o => Pedir(o, 1500), nombres, v, "prueba_vars.cfg");
         Ok("el motor acepta escribir todas las que no son de solo lectura", no is [var u] && u.Contains("FIN_PRUEBA"), string.Join(" | ", no.Take(8)));
 
+        if (!ed.PorRcon)
+        {
+            async Task<bool> Vale(string c, string v) => (await Pedir(c)).Any(l => l.Contains($"\"{c}\" is:\"{v}\""));
+            Ok("las torretas siempre listas llegan al servidor", s.ConLogica && await Vale("g_mg42Always", "1") && await Vale("g_knifeStyle", "1"));
+            p.Valores[Daga.Torretas] = "0"; s.AplicarLogica(p); await Task.Delay(600); Ok("y se apagan sin reiniciar", await Vale("g_mg42Always", "0")); p.Valores[Daga.Torretas] = "1"; s.AplicarLogica(p); await Task.Delay(600); Ok("y se vuelven a encender", await Vale("g_mg42Always", "1"));
+        }
         await Pedir("set g_password \"Clave 1_x-!\"");
         Ok("contraseña en vivo", (await Pedir("g_needpass")).Any(l => l.Contains("is:\"1\"")));
         Ok("banear IP", (await Pedir("banaddr 10.1.2.3")).Any(l => l.StartsWith("Added ban")) && (await Pedir("listbans")).Any(l => l.StartsWith("Ban #1")));

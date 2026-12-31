@@ -910,7 +910,11 @@ void ClientThink_real( gentity_t *ent ) {
 				if ( client->ps.weapon == WP_KNIFE ) {
 					if ( client->ps.stats[STAT_HEALTH] > 0 ) {
 						if ( g_throwKnives.integer ) {
-							ThrowKnife( ent );
+							if ( g_knifeStyle.integer ) {
+								ThrowKnife( ent );
+							} else {
+								Cmd_ThrowKnives( ent );
+							}
 						}
 						return;
 					}
@@ -1377,7 +1381,7 @@ void ClientThink_real( gentity_t *ent ) {
 	client->latched_wbuttons = client->wbuttons & ~client->oldwbuttons;
 
 	// Panel RTCW: the secondary attack throws the knife, as in RealRTCW
-	if ( ( client->latched_wbuttons & WBUTTON_ATTACK2 ) && client->ps.weapon == WP_KNIFE && !ent->aiCharacter ) {
+	if ( g_knifeStyle.integer && ( client->latched_wbuttons & WBUTTON_ATTACK2 ) && client->ps.weapon == WP_KNIFE && !ent->aiCharacter ) {
 		ThrowKnife( ent );
 	}
 //	client->latched_wbuttons |= client->wbuttons & ~client->oldwbuttons;	// FIXME:? (SA) MP method

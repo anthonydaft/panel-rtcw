@@ -665,6 +665,17 @@ void Cmd_Give_f( gentity_t *ent ) {
 		}
 	}
 
+	// Panel RTCW: a sensible set. No scopes, explosives, flames or mission items, so MG42s and the map's objectives are safe.
+	if ( Q_stricmp( name, "normal" ) == 0 ) {
+		static const int normal[] = { WP_KNIFE, WP_LUGER, WP_COLT, WP_MP40, WP_THOMPSON, WP_STEN, WP_MAUSER, WP_GARAND, WP_FG42 };
+
+		for ( i = 0; i < ARRAY_LEN( normal ); i++ ) {
+			COM_BitSet( ent->client->ps.weapons, normal[i] );
+			Add_Ammo( ent, normal[i], 999, qtrue );
+		}
+		return;
+	}
+
 	if ( give_all || Q_stricmp( name, "weapons" ) == 0 ) {
 		//ent->client->ps.weapons[0] = (1 << (WP_MONSTER_ATTACK1)) - 1 - (1<<WP_NONE);	//----(SA)	gives the cross now as well
 
@@ -2633,7 +2644,12 @@ void Cmd_Activate_f( gentity_t *ent ) {
 					case WP_SNIPERRIFLE:
 					case WP_SNOOPERSCOPE:
 					case WP_FG42SCOPE:
-						return;
+						if ( !g_mg42Always.integer || cl->ps.grenadeTimeLeft ) {
+							return;
+						}
+						// Panel RTCW: hold the same weapon without its scope; the player gets it back when leaving the gun
+						cl->ps.weapon = cl->ps.weapon == WP_SNIPERRIFLE ? WP_MAUSER : cl->ps.weapon == WP_SNOOPERSCOPE ? WP_GARAND : WP_FG42;
+						break;
 
 					default:
 						break;

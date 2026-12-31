@@ -174,6 +174,9 @@ vmCvar_t g_votesPerUser;    // How many votes can user call each game
 vmCvar_t g_bannedMSG;       // Used to point banned users to desired forum..
 vmCvar_t g_shove;           // Enable - Disable shove
 vmCvar_t g_shoveAmount;     // How far one is pushed
+vmCvar_t g_knifeStyle;      // Panel RTCW: 1 = thrown like in RealRTCW, 0 = the original coop throw
+vmCvar_t g_mg42Always;      // Panel RTCW: 1 = MG42s never break and can be used with a scoped weapon in hand
+vmCvar_t g_panelMap;        // Panel RTCW: 1 = write where everybody is, for the live map of the panel
 vmCvar_t g_throwKnives;     // 0 = disabled, anything else is the value of knives player gets, alt -1 = unlimited.
 
 // Motds
@@ -327,6 +330,9 @@ cvarTable_t gameCvarTable[] = {
 	{ &g_shove, "g_shove", "0", CVAR_ARCHIVE, 0, qtrue},
 	{ &g_shoveAmount, "g_shoveAmount", "0.8", CVAR_ARCHIVE, 0, qtrue}, // Don't give to much...
 	{ &g_throwKnives, "g_throwKnives", "0", CVAR_ARCHIVE, 0, qtrue },
+	{ &g_knifeStyle, "g_knifeStyle", "1", CVAR_ARCHIVE, 0, qfalse },
+	{ &g_mg42Always, "g_mg42Always", "0", CVAR_ARCHIVE, 0, qfalse },
+	{ &g_panelMap, "g_panelMap", "0", 0, 0, qfalse },
 
 	{ &g_showMOTD, "g_showMOTD", "0",CVAR_ARCHIVE, 0, qfalse },
 	{ &g_motd1, "g_motd1", "", 0, 0, qfalse},
@@ -2910,6 +2916,67 @@ void G_RunThink( gentity_t *ent ) {
 
 /*
 ================
+PanelMap
+
+Panel RTCW: five times per second, and only while somebody is looking at the live map,
+writes the position of players and enemies to a small text file in the server folder.
+One line each: kind, number, team, health, yaw, x, y, z, class, name. "FIN" marks a complete file.
+================
+*/
+static void PanelMap( void ) {
+	static char buf[MAX_CLIENTS * 112 + 128];
+	static int next;
+	char map[MAX_QPATH];
+	int i, len, team, health;
+	gentity_t *ent;
+	fileHandle_t f;
+
+	if ( !g_panelMap.integer ) {
+		return;
+	}
+	if ( level.time < next && next - level.time <= 200 ) {
+		return;
+	}
+	next = level.time + 200;
+
+	trap_Cvar_VariableStringBuffer( "mapname", map, sizeof( map ) );
+	Com_sprintf( buf, sizeof( buf ), "PANELMAPA %s %i\n", map, level.time );
+	len = strlen( buf );
+
+	for ( i = 0, ent = g_entities; i < level.maxclients; i++, ent++ ) {
+		qboolean ai = ( ent->r.svFlags & SVF_CASTAI ) ? qtrue : qfalse;
+
+		if ( !ent->inuse || !ent->client || ent->client->pers.connected != CON_CONNECTED ) {
+			continue;
+		}
+		health = ent->health > 0 ? ent->health : 0;
+		if ( ai ) {
+			if ( ent->aiInactive || !health ) {
+				continue;
+			}
+			team = ent->aiTeam == AITEAM_ALLIES || ent->aiTeam == AITEAM_NEUTRAL ? TEAM_BLUE : TEAM_RED;
+		} else {
+			team = ent->client->sess.sessionTeam;
+			if ( ent->client->ps.pm_flags & PMF_LIMBO ) {
+				health = 0;
+			}
+		}
+		Com_sprintf( buf + len, sizeof( buf ) - len - 8, "%c %i %i %i %i %i %i %i %i %s\n", ai ? 'E' : 'J', i, team, health,
+					 (int)ent->client->ps.viewangles[YAW], (int)ent->client->ps.origin[0], (int)ent->client->ps.origin[1], (int)ent->client->ps.origin[2], -1,
+					 ai ? ( ent->aiName ? ent->aiName : "" ) : ent->client->pers.netname );
+		len += strlen( buf + len );
+	}
+	Q_strcat( buf, sizeof( buf ), "FIN\n" );
+
+	if ( trap_FS_FOpenFile( "panel_mapa.txt", &f, FS_WRITE ) < 0 ) {
+		return;
+	}
+	trap_FS_Write( buf, strlen( buf ), f );
+	trap_FS_FCloseFile( f );
+}
+
+/*
+================
 G_RunFrame
 
 Advances the non-player objects in the world
@@ -3119,6 +3186,9 @@ void G_RunFrame( int levelTime ) {
 			ClientEndFrame( ent );
 		}
 	}
+
+	// Panel RTCW
+	PanelMap();
 
 	// see if it is time to do a tournement restart
 //	CheckTournament();

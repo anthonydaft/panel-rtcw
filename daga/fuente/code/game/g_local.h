@@ -1322,6 +1322,9 @@ extern vmCvar_t g_bannedMSG;
 extern vmCvar_t g_shove;
 extern vmCvar_t g_shoveAmount;
 extern vmCvar_t g_throwKnives;
+extern vmCvar_t g_knifeStyle;
+extern vmCvar_t g_mg42Always;
+extern vmCvar_t g_panelMap;
 
 extern vmCvar_t g_showMOTD;
 extern vmCvar_t motdNum;

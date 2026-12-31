@@ -6,12 +6,16 @@ using System.Security.Cryptography;
 namespace PanelCoop;
 
 /// <summary>
-/// Lanzamiento de cuchillos de RealRTCW en el coop. Es la lógica del servidor (qagame) recompilada con ese cambio; su código está
+/// Cambios del panel en el coop: cuchillos como en RealRTCW, torretas que siempre sirven y un truco de armas normales.
+/// Es la lógica del servidor (qagame) recompilada; su código está
 /// en la carpeta "daga". Va en una carpeta del panel que el servidor mira antes que la del juego: ningún archivo del juego se toca
 /// y los jugadores no instalan nada.
 /// </summary>
 public static class Daga
 {
+    /// <summary>Opciones que solo existen con esta lógica y la variable del motor que las maneja; se pueden cambiar en marcha.</summary>
+    public const string Torretas = "@torretas";
+    public static IEnumerable<string> Ordenes(Perfil p) => [$"set g_knifeStyle \"{(p.ConDaga ? 1 : 0)}\"", $"set g_mg42Always \"{(p.ConTorretas ? 1 : 0)}\""];
     public const string Opcion = "@daga", Dll = "qagame_coop_x64.dll", Baneos = "serverbans.dat";
     /// <summary>La versión del coop de la que parte el cambio. Con otra podría faltar algo, así que no se usa.</summary>
     const string Original = "26e068e47c588604835ed77ec1ba2b8721e359ad0eb3a5c7386577fa0d833f28";
@@ -22,12 +26,12 @@ public static class Daga
 
     public static string Carpeta(string biblioteca) => Path.Combine(biblioteca, "_daga");
 
-    public static void Poner(string coopmain)
+    public static void Poner(string coopmain, string recurso = "qagame_daga.dll", string nombre = Dll)
     {
         Directory.CreateDirectory(coopmain);
-        using var r = typeof(Daga).Assembly.GetManifestResourceStream("qagame_daga.dll")!;
+        using var r = typeof(Daga).Assembly.GetManifestResourceStream(recurso)!;
         var datos = new byte[r.Length]; r.ReadExactly(datos);
-        var destino = Path.Combine(coopmain, Dll);
+        var destino = Path.Combine(coopmain, nombre);
         if (Huella(destino) == Convert.ToHexStringLower(SHA256.HashData(datos))) return;
         // Puede ser un enlace al archivo del juego: se quita y se crea otro, nunca se escribe encima.
         File.Delete(destino);
@@ -35,11 +39,12 @@ public static class Daga
     }
 
     /// <summary>Copia los .cfg del usuario, por si los ejecuta desde la terminal, y sus baneos.</summary>
-    public static void Traer(string juego, string panel)
+    /// <param name="mismos">Compartir los baneos con el juego. Un servidor aparte empieza con los que ya haya y después lleva los suyos.</param>
+    public static void Traer(string juego, string panel, bool mismos = true)
     {
         foreach (var f in new DirectoryInfo(juego).GetFiles("*.cfg").Where(f => !f.Name.StartsWith("panel_", StringComparison.OrdinalIgnoreCase)))
             if (new FileInfo(Path.Combine(panel, f.Name)) is var y && (!y.Exists || f.LastWriteTimeUtc > y.LastWriteTimeUtc)) f.CopyTo(y.FullName, true);
-        Igualar(juego, panel);
+        if (mismos || !File.Exists(Path.Combine(panel, Baneos))) Igualar(juego, panel);
     }
 
     /// <summary>Los baneos se guardan en la carpeta del servidor: se copia el archivo más nuevo a la otra.</summary>
@@ -55,7 +60,7 @@ public static class Daga
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }      // carpeta de solo lectura: quedan en la otra
     }
 
-    static string Huella(string f)
+    public static string Huella(string f)
     {
         if (!File.Exists(f)) return "";
         using var s = File.OpenRead(f); return Convert.ToHexStringLower(SHA256.HashData(s));

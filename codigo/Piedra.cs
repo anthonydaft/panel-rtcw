@@ -70,7 +70,7 @@ public static class Fotos
 
     static void Cargar(Datos d, Edicion ed, string mod)
     {
-        IEnumerable<string> archivos = ed.PorRcon
+        IEnumerable<string> archivos = ed.EsEt ? [System.IO.Path.Combine(d.CarpetaEt, "etmain", "pak0.pk3")] : ed.PorRcon
             ? Enumerable.Range(0, 7).Select(i => $"mp_pakmaps{i}.pk3").Prepend("mp_pak0.pk3").Select(a => System.IO.Path.Combine(d.CarpetaRtcw, "Main", a))
             : (mod == "EE" ? new[] { @"EE\ee_assets_coop.pk3", @"EE\ee_assets.pk3" } : [@"coopmain\sp_pak_coop1.pk3"]).Select(a => System.IO.Path.Combine(d.CarpetaCoop, a));
         foreach (var a in archivos.Where(File.Exists))
@@ -114,7 +114,8 @@ public static class Fotos
     }
 
     /// <summary>TGA de color, normal o comprimido (RLE), de 24 o 32 bits: los que usa el juego.</summary>
-    static BitmapSource Tga(byte[] d)
+    /// <param name="ancho">Ancho al que se reduce; 0 = el suyo.</param>
+    public static BitmapSource Tga(byte[] d, int ancho = 210)
     {
         int tipo = d[2], w = d[12] | d[13] << 8, h = d[14] | d[15] << 8, bpp = d[16] / 8, p = 18 + d[0];
         if (tipo is not (2 or 10) || bpp is not (3 or 4)) throw new NotSupportedException();
@@ -131,7 +132,8 @@ public static class Fotos
             }
             if (repite) p += bpp;
         }
-        return new TransformedBitmap(BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgra32, null, px, w * 4), new ScaleTransform(210.0 / w, 210.0 / w));
+        var b = BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgra32, null, px, w * 4);
+        return ancho == 0 ? b : new TransformedBitmap(b, new ScaleTransform((double)ancho / w, (double)ancho / w));
     }
 }
 

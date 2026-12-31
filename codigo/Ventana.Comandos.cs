@@ -39,12 +39,13 @@ public partial class Ventana
     });
 
     void AlJuego_Checked(object s, RoutedEventArgs e) =>
-        Escribir("Ahora la terminal habla con tu juego. Debes estar dentro de la partida, no en el menú.", "Suave");
+        Escribir("Ahora la terminal habla con tu juego. Debes estar dentro de la partida, no en el menú" + (Ed.EsEt ? " ni eligiendo equipo." : "."), "Suave");
 
     async Task<bool> AlJuegoVa(string orden, bool mostrar = true)
     {
         orden = SinAcentos(orden.Trim().TrimStart('/', '\\'));
         if (orden == "") return false;
+        var x = yo; void Escribir(string t, string color) => this.Escribir(t, color, x);
         if (Regex.IsMatch(orden, @"^(vstr cuchillos|(give|dar) (cuchillos?|knives))$", RegexOptions.IgnoreCase))
         {
             // Tener cuchillos no sirve si el servidor no deja lanzarlos.
@@ -52,12 +53,13 @@ public partial class Ventana
             Escribir(perfil.LanzaCuchillos ? (perfil.ConDaga ? "Para lanzarlos: saca el cuchillo y pulsa el botón derecho del ratón." : $"Para lanzarlos: saca el cuchillo y pulsa {datos.TeclaCuchillo}.") : Ed.PorRcon ? "Para poder lanzarlos, activa los bots y pon \"Cuchillos para lanzar\" en 5 o más (página Bots)." : "Para poder lanzarlos, activa \"Lanzar cuchillos\" en Reglas.", "Suave");
             orden = Catalogo.OrdenCuchillos;
         }
+        if (orden == Catalogo.ArmasNormales && servidor.Estado == Estado.Encendido && !servidor.ConLogica) { Escribir("\"Armas normales\" no existe en este servidor. Reinícialo con los trucos permitidos; si sigue igual, este mapa o tu versión del coop trae otra lógica.", "Rojo"); return false; }
         if (mostrar) Escribir("juego> " + orden, "Acento");
         if (!Juego.Abierto) { Escribir("El juego está cerrado. Ábrelo con \"Entrar a jugar\".", "Rojo"); return false; }
         try
         {
             var r = await Juego.Enviar(Ed.Carpeta(datos), [orden]);
-            if (r == null) { Escribir("El juego no recibió la orden. Entra a la partida, cierra el menú o la consola del juego y asegúrate de haberlo abierto con \"Entrar a jugar\".", "Rojo"); return false; }
+            if (r == null) { Escribir("El juego no recibió la orden. " + (Ed.EsEt ? "Elige equipo, cierra" : "Entra a la partida, cierra") + " el menú o la consola del juego y asegúrate de haberlo abierto con \"Entrar a jugar\".", "Rojo"); return false; }
             if (mostrar) foreach (var l in r.Take(400)) Escribir(l, "Texto");
             return true;
         }
@@ -66,7 +68,13 @@ public partial class Ventana
 
     void PrepararJuego()
     {
-        var copia = Path.Combine(Rutas.Datos, Ed.PorRcon ? "respaldo_configuracion_mp.cfg" : "respaldo_configuracion_juego.cfg");
+        if (Ed.Cliente(datos) is { } et)
+        {
+            EtLegacy.Completar(datos.CarpetaEtl == "" ? et.Carpeta : datos.CarpetaEtl, Path.Combine(datos.CarpetaEt, "etmain"));
+            // El paquete de ET: Legacy ya está en este PC: con él en su sitio, tu propio juego no tiene que descargarlo.
+            if (et.Casa != "" && servidor.Mod == "legacy") Contenido.Sumar(Path.Combine(Juego.Documentos, "legacy"), Directory.GetFiles(Path.Combine(datos.CarpetaEtl, "legacy"), "legacy_v*.pk3"));
+        }
+        var copia = Path.Combine(Rutas.Datos, Ed.EsEt ? (Ed.Cliente(datos)?.Casa == "" ? "respaldo_configuracion_etl.cfg" : "respaldo_configuracion_et.cfg") : Ed.PorRcon ? "respaldo_configuracion_mp.cfg" : "respaldo_configuracion_juego.cfg");
         if (File.Exists(Juego.CfgUsuario) && !File.Exists(copia)) File.Copy(Juego.CfgUsuario, copia);
         foreach (var dir in Juego.Carpetas(Ed.Carpeta(datos)))
         {
@@ -108,12 +116,14 @@ public partial class Ventana
     /// <summary>Lee la tabla de "status" para saber el número de un jugador.</summary>
     async Task<string?> NumeroDe(string nombre)
     {
-        if (captura != null || servidor.Estado != Estado.Encendido) return null;
-        filtroCaptura = l => Regex.IsMatch(l, @"^(status$|map: |cl score|-- -----|\s*\d+\s+-?\d+\s)");
-        captura = []; servidor.Enviar("status");
+        var x = yo;
+        if (x.Captura != null || servidor.Estado != Estado.Encendido) return null;
+        x.Filtro = l => Regex.IsMatch(l, @"^(status$|map: |cl score|-- -----|\s*\d+\s+-?\d+\s)");
+        x.Captura = []; x.Servidor.Enviar("status");
         await Task.Delay(900);
-        var filas = captura; captura = null;
-        var hallados = filas.Select(l => Regex.Match(l, @"^\s*(\d+)\s+-?\d+\s+\S+\s+(.*?)\s+(\S+)\s+\d+\s*$")).Where(m => m.Success && m.Groups[2].Value.Trim() == nombre.Trim()).ToList();
+        var filas = x.Captura; x.Captura = null;
+        if (x != yo) return null;      // la ventana pasó a otro servidor: la orden no debe caer allí
+        var hallados = filas.Select(l => Regex.Match(l, Ed.EsEt ? @"^\s*(\d+)\s+-?\d+\s+\S+\s+(.*?)\s+-?\d+\s+\S+\s+\d+\s+\d+(\s.*)?$" : @"^\s*(\d+)\s+-?\d+\s+\S+\s+(.*?)\s+(\S+)\s+\d+\s*$")).Where(m => m.Success && m.Groups[2].Value.Trim() == nombre.Trim()).ToList();
         if (hallados.Count == 1) return hallados[0].Groups[1].Value;
         Escribir(hallados.Count == 0 ? $"No encuentro a {nombre} en el servidor." : $"Hay varios jugadores llamados {nombre}: usa \"Estado\" y su número.", "Rojo");
         return null;
@@ -129,7 +139,7 @@ public partial class Ventana
         Boton("Banear", async () =>
         {
             if (!Sino($"¿Banear la IP de {j.Nombre}? No podrá volver hasta que quites el baneo.")) return;
-            if (await NumeroDe(j.Nombre) is { } n) Ordenar("banaddr " + n);
+            if (await NumeroDe(j.Nombre) is { } n) Ordenar((Ed.EsEt ? "ban " : "banaddr ") + n);
         }) } };
 
     // ---------- Mi juego ----------
@@ -140,16 +150,30 @@ public partial class Ventana
         if (Juego.Abierto) _ = AlJuegoVa($"seta {cvar} \"{Perfil.Limpiar(valor)}\"");
     }
 
+    /// <summary>Con qué Enemy Territory se juega, si hay para elegir.</summary>
+    Border FilaJuegoEt()
+    {
+        bool steam = File.Exists(Path.Combine(datos.CarpetaEt == "" ? "x" : datos.CarpetaEt, "et.exe")), legacy = EtLegacy.Es(datos.CarpetaEtl); var usa = Ed.Cliente(datos)?.Exe;
+        return Fila("Con qué juego entras", "El de Steam conserva tu nombre y tus teclas. ET: Legacy es más moderno y guarda los suyos aparte." + (legacy ? "" : " Para usarlo, descárgalo en Ajustes."),
+            !steam || !legacy ? new TextBlock { Text = usa == null ? "Sin encontrar" : usa == "et.exe" ? "Steam" : "ET: Legacy" }
+            : Segmentos([("", "Steam"), ("legacy", "ET: Legacy")], usa == "et.exe" ? "" : "legacy", x =>
+            {
+                if (Juego.Abierto) Escribir("El cambio se aplica la próxima vez que entres a jugar.", "Suave");
+                datos.EtJuego = x; Juego.Preparar(Ed, datos); Guardar(); Dispatcher.BeginInvoke(Dibujar);
+            }));
+    }
+
     void PaginaJuego()
     {
         Pagina.Children.Add(Titulo("Mi juego"));
         Pagina.Children.Add(Nota("Opciones de tu propio juego. Si estás en la partida se aplican al momento; si no, al pulsar \"Entrar a jugar\". Solo se cambia lo que toques aquí."));
         Pagina.Children.Add(Botonera(("Reiniciar gráficos", "vid_restart"), ("Reiniciar sonido", "snd_restart"), ("Captura", "screenshotJPEG"), ("Grabar demo", "record"), ("Parar demo", "stoprecord"), ("Reaparecer", "kill"), ("Reconectar", "reconnect"), ("Salir del servidor", "disconnect"), ("Minimizar", "minimize")));
+        if (Ed.EsEt) { Pagina.Children.Add(Botonera(("Elegir equipo", "openlimbomenu"), ("Reaparecer sin médico", "forcetapout"), ("Ver estadísticas", "weaponstats"))); Pagina.Children.Add(FilaJuegoEt()); }
         var guardados = Juego.Variables();
         foreach (var g in Ed.DeJuego.GroupBy(o => o.Seccion))
         {
             Pagina.Children.Add(Sub(g.Key));
-            if (g.Key == "Gráficos")
+            if (g.Key == "Gráficos" && !Ed.EsEt)
             {
                 // Medido en la misma escena: sin estos dos efectos la imagen sale un 50 % más clara.
                 var clara = new CheckBox { Style = E("Llave"), IsChecked = (datos.AjustesDe(Ed).GetValueOrDefault("r_toneMap") ?? guardados.GetValueOrDefault("r_toneMap")) == "0", HorizontalAlignment = HorizontalAlignment.Right };
@@ -187,16 +211,17 @@ public partial class Ventana
 
     async Task LeerValores()
     {
-        const string patron = "^([SsU RIALCM?]{6,12}) (\\w+) \"(.*)\"$";
+        // ET: Legacy añade el valor de fábrica al final de cada línea.
+        var patron = Ed.EsEt ? "^([A-Za-z ?]{0,13}?) *(\\w+) +\"(.*?)\"(?: [-!] \".*\")?$" : "^([SsU RIALCM?]{6,12}) (\\w+) \"(.*)\"$";
         List<string> lineas;
         if (buscarServidor)
         {
             if (servidor.Estado != Estado.Encendido) { Escribir("Inicia el servidor para leer sus valores actuales.", "Rojo"); return; }
-            if (captura != null) return;
-            filtroCaptura = l => Regex.IsMatch(l, patron);
-            captura = []; servidor.Enviar("cvarlist");
+            var x = yo; if (x.Captura != null) return;
+            x.Filtro = l => Regex.IsMatch(l, patron);
+            x.Captura = []; x.Servidor.Enviar("cvarlist");
             await Task.Delay(1200);
-            lineas = captura; captura = null;
+            lineas = x.Captura; x.Captura = null; if (x != yo) return;
         }
         else
         {

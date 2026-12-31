@@ -16,15 +16,15 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Panel RTCW")]
 [assembly: AssemblyCompany("Anthonydaft")]
 [assembly: AssemblyCopyright("Copyright (C) 2026 Anthonydaft. GPL-3.0-or-later")]
-[assembly: AssemblyVersion("1.0.3.0")]
-[assembly: AssemblyFileVersion("1.0.3.0")]
+[assembly: AssemblyVersion("2.2.0.0")]
+[assembly: AssemblyFileVersion("2.2.0.0")]
 
 class Problema : Exception { public Problema(string m) : base(m) { } }
 
 /// <summary>Instala, actualiza y quita el panel. Solo para el usuario actual: no necesita permisos de administrador.</summary>
 static class Motor
 {
-    public const string Version = "1.0.3", Nombre = "Panel RTCW", Exe = "PanelRTCW.exe", Quitador = "Desinstalar.exe", Marca = "instalado.txt", Lista = "archivos.txt";
+    public const string Version = "2.2.0", Nombre = "Panel RTCW", Exe = "PanelRTCW.exe", Quitador = "Desinstalar.exe", Marca = "instalado.txt", Lista = "archivos.txt";
     const string Clave = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\PanelRTCW";
 
     static string Local { get { return Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData); } }
@@ -171,11 +171,14 @@ static class Motor
             Registry.CurrentUser.DeleteSubKeyTree(Clave, false);
 
             avance(70, "Quitando archivos temporales del servidor");
-            string coop = "", mp = "", json = Path.Combine(Datos, "perfiles.json");
-            if (File.Exists(json)) { var t = File.ReadAllText(json); coop = DeJson(t, "CarpetaCoop"); mp = DeJson(t, "CarpetaMp"); }
-            Carpeta(Path.Combine(Datos, "biblioteca")); Carpeta(Path.Combine(Datos, "servidor_mp"));
+            string coop = "", mp = "", et = "", json = Path.Combine(Datos, "perfiles.json");
+            if (File.Exists(json)) { var t = File.ReadAllText(json); coop = DeJson(t, "CarpetaCoop"); mp = DeJson(t, "CarpetaMp"); et = DeJson(t, "CarpetaEt"); }
+            Carpeta(Path.Combine(Datos, "biblioteca")); Carpeta(Path.Combine(Datos, "etlegacy"));
+            // Cada servidor extra tiene su carpeta: servidor_mp_2, servidor_mp_3...
+            foreach (var r in new[] { Datos, mp }.Where(r => r != "" && Path.IsPathRooted(r) && Directory.Exists(r)))
+                foreach (var c in Directory.GetDirectories(r, "servidor_*").Where(c => Regex.IsMatch(Path.GetFileName(c), @"^servidor_(mp|et)(_\d+)?$"))) Carpeta(c);
             if (coop != "") { var b = Path.Combine(Path.GetDirectoryName(coop.TrimEnd('\\')) ?? "", "PanelRTCW"); if (Path.IsPathRooted(b)) Carpeta(b); if (Path.IsPathRooted(coop)) Carpeta(Path.Combine(coop, "PanelRTCW")); }
-            foreach (var c in new[] { coop == "" ? "" : Path.Combine(coop, "coopmain"), mp == "" ? "" : Path.Combine(mp, "Main") }.Where(c => c != ""))
+            foreach (var c in new[] { coop == "" ? "" : Path.Combine(coop, "coopmain"), mp == "" ? "" : Path.Combine(mp, "Main"), et == "" ? "" : Path.Combine(et, "etmain"), et == "" ? "" : Path.Combine(et, "legacy") }.Where(c => c != ""))
                 foreach (var n in new[] { "panel_coop.cfg", "panel_juego.cfg", "panel_orden.cfg" }) Borrar(Path.Combine(c, n));
             if (todo) Carpeta(Datos); else if (Directory.Exists(Datos) && !Directory.EnumerateFileSystemEntries(Datos).Any()) Directory.Delete(Datos);
             avance(100, "Listo");

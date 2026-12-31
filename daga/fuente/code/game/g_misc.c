@@ -2121,6 +2121,17 @@ void mg42_think( gentity_t *self ) {
 		Flak_Animate( self );
 	}
 
+	// Panel RTCW: turning the option on repairs the ones already broken
+	if ( g_mg42Always.integer && !is_flak && !self->takedamage ) {
+		self->s.frame = 0;
+		self->health = 100;
+		self->takedamage = qtrue;
+		if ( self->mg42BaseEnt > 0 ) {
+			g_entities[self->mg42BaseEnt].health = 100;
+			g_entities[self->mg42BaseEnt].takedamage = qtrue;
+		}
+	}
+
 	VectorClear( vec );
 
 	owner = &g_entities[self->r.ownerNum];
@@ -2198,6 +2209,15 @@ void mg42_think( gentity_t *self ) {
 void mg42_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int damage, int mod ) {
 	gentity_t   *gun;
 	gentity_t   *owner;
+
+	// Panel RTCW: as good as new, whoever is firing it does not even notice
+	if ( g_mg42Always.integer && Q_stricmp( self->classname, "misc_flak" ) ) {
+		self->health = 100;
+		if ( self->chain ) {
+			self->chain->health = 100;
+		}
+		return;
+	}
 
 	// owner = &g_entities[self->r.ownerNum];
 

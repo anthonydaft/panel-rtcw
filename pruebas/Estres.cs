@@ -26,7 +26,7 @@ sealed class Entorno : IDisposable
         var origen = ed.PorRcon ? Path.Combine(Path.GetDirectoryName(coop)!, "mp") : coop;
         Raiz = Path.Combine(Path.GetTempPath(), nombre); Falso = Path.Combine(Raiz, "juego");
         if (Directory.Exists(Raiz)) Directory.Delete(Raiz, true);
-        foreach (var sub in ed.PorRcon ? new[] { "", "Main", "omnibot" } : ["", "coopmain", "EE"])
+        foreach (var sub in ed.PorRcon ? new[] { "", "Main", "omnibot", @"omnibot\with_lua" } : ["", "coopmain", "EE"])
         {
             Directory.CreateDirectory(Path.Combine(Falso, sub));
             foreach (var f in Directory.GetFiles(Path.Combine(origen, sub)).Where(f => Path.GetExtension(f).ToLowerInvariant() is ".exe" or ".dll" or ".pk3"))

@@ -1,0 +1,6 @@
+<Application x:Class="PanelCoop.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" StartupUri="Ventana.xaml">
+  <Application.Resources><ResourceDictionary>
+    <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="Emblema.xaml"/><ResourceDictionary Source="Tema.xaml"/></ResourceDictionary.MergedDictionaries>
+  </ResourceDictionary></Application.Resources>
+</Application>

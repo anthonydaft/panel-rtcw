@@ -1,0 +1,21 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Cabeza de lobo en un escudo de hierro. Dibujo propio. -->
+  <DrawingImage x:Key="Emblema"><DrawingImage.Drawing><DrawingGroup>
+    <GeometryDrawing Geometry="M50,0 L96,10 L93,66 C90,92 70,108 50,118 C30,108 10,92 7,66 L4,10 Z">
+      <GeometryDrawing.Brush><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#8A8780" Offset="0"/><GradientStop Color="#3A3937" Offset=".55"/><GradientStop Color="#1B1A19" Offset="1"/></LinearGradientBrush></GeometryDrawing.Brush>
+      <GeometryDrawing.Pen><Pen Brush="#0B0A09" Thickness="1.5"/></GeometryDrawing.Pen></GeometryDrawing>
+    <GeometryDrawing Geometry="M50,7 L89,15.5 L86.5,65 C84,87 67,101 50,110 C33,101 16,87 13.5,65 L11,15.5 Z">
+      <GeometryDrawing.Brush><RadialGradientBrush Center=".5,.4" GradientOrigin=".5,.35" RadiusX=".7" RadiusY=".7"><GradientStop Color="#8E2119" Offset="0"/><GradientStop Color="#3C0D0A" Offset="1"/></RadialGradientBrush></GeometryDrawing.Brush>
+      <GeometryDrawing.Pen><Pen Brush="#170504" Thickness="1.5"/></GeometryDrawing.Pen></GeometryDrawing>
+    <DrawingGroup><DrawingGroup.Transform><TransformGroup><ScaleTransform ScaleX=".86" ScaleY=".86" CenterX="50" CenterY="50"/><TranslateTransform Y="4"/></TransformGroup></DrawingGroup.Transform>
+      <GeometryDrawing Brush="#B9B2A3" Geometry="M18,6 L38,28 L50,24 L62,28 L82,6 L86,44 L92,54 L78,62 L74,74 L63,82 L50,98 L37,82 L26,74 L22,62 L8,54 L14,44 Z"><GeometryDrawing.Pen><Pen Brush="#120606" Thickness="1.6" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+      <GeometryDrawing Brush="#55000000" Geometry="M50,24 L62,28 L82,6 L86,44 L92,54 L78,62 L74,74 L63,82 L50,98 Z"/>
+      <GeometryDrawing Brush="#3A2422" Geometry="M23,16 L35,31 L25,41 Z M77,16 L65,31 L75,41 Z"/>
+      <GeometryDrawing Brush="#D9D3C4" Geometry="M38,28 L50,24 L62,28 L50,44 Z"/>
+      <GeometryDrawing Brush="#6B655A" Geometry="M22,42 L44,52 L40,64 L26,58 Z M78,42 L56,52 L60,64 L74,58 Z"/>
+      <GeometryDrawing Brush="#E6E0D0" Geometry="M50,44 L59,66 L60,80 L50,90 L40,80 L41,66 Z"/>
+      <GeometryDrawing Brush="#FFB13B" Geometry="M27,48 L43,55 L40,60 L31,56 Z M73,48 L57,55 L60,60 L69,56 Z"/>
+      <GeometryDrawing Brush="#140A09" Geometry="M42,72 L58,72 L55,79 L50,83 L45,79 Z M49.2,83 L50.8,83 L50.8,90 L49.2,90 Z"/>
+    </DrawingGroup>
+  </DrawingGroup></DrawingImage.Drawing></DrawingImage>
+</ResourceDictionary>

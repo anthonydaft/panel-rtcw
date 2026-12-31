@@ -1,0 +1,1313 @@
+S|C|banaddr|Banea una IP o a un jugador|<IP o número>
+S|C|bandel|Quita un baneo|<IP o número de la lista>
+S|C|bot|Órdenes de los bots (Omni-bot)|maxbots 6, difficulty 3, help
+S|C|changeVectors|Depuración: estadísticas de red|
+S|C|clientkick|Expulsa a un jugador por su número|<número>
+S|C|cmdlist|Lista todos los comandos|[filtro]
+S|C|cvar_modified|Lista las variables cambiadas|
+S|C|cvar_restart|Devuelve TODAS las variables a su valor normal|
+S|C|cvarlist|Lista todas las variables|[filtro]
+S|C|devmap|Abre un mapa con trucos|<mapa>
+S|C|dir|Lista archivos del juego|<carpeta> [extensión]
+S|C|dumpuser|Muestra los datos de un jugador|<nombre>
+S|C|echo|Escribe un texto en la consola|<texto>
+S|C|exceptaddr|Permite una IP aunque esté baneada|<IP o número>
+S|C|exceptdel|Quita una excepción|<IP o número de la lista>
+S|C|exec|Ejecuta un archivo .cfg|<archivo>
+S|C|fdir|Busca archivos del juego|<filtro>
+S|C|flushbans|Borra todos los baneos y excepciones|
+S|C|game_restart|Cambia de mod sin cerrar|<carpeta>
+S|C|heartbeat|Vuelve a anunciar el servidor en la lista pública|
+S|C|in_restart|Reinicia el teclado y el ratón|
+S|C|kick|Expulsa a un jugador por su nombre|<nombre>
+S|C|kickall|Expulsa a todos los jugadores|
+S|C|kickbots|Expulsa a los bots|
+S|C|kicknum|Expulsa a un jugador por su número|<número>
+S|C|killserver|Cierra la partida del servidor|
+S|C|listbans|Muestra los baneos y las excepciones|
+S|C|map|Abre un mapa|<mapa>
+S|C|map_restart|Reinicia el mapa actual|<segundos>
+S|C|meminfo|Muestra el uso de memoria|
+S|C|net_restart|Reinicia la red|
+S|C|net_stop|Apaga la red|
+S|C|path|Muestra las carpetas y .pk3 en uso|
+S|C|print|Muestra una variable|<variable>
+S|C|quit|Cierra el programa|
+S|C|rehashbans|Vuelve a leer el archivo de baneos|
+S|C|reset|Devuelve una variable a su valor normal|<variable>
+S|C|say|Mensaje para todos|<texto>
+S|C|sectorlist|Depuración: reparto de objetos en el mapa|
+S|C|serverinfo|Muestra la información pública del servidor|
+S|C|set|Cambia una variable|<variable> <valor>
+S|C|seta|Cambia una variable y la guarda|<variable> <valor>
+S|C|setenv|Cambia una variable del sistema para el programa|<nombre> <valor>
+S|C|sets|Cambia una variable visible para los jugadores|<variable> <valor>
+S|C|setu|Cambia una variable enviada al servidor|<variable> <valor>
+S|C|spdevmap|Abre un mapa individual con trucos|<mapa>
+S|C|spmap|Abre un mapa en modo individual|<mapa>
+S|C|status|Lista los jugadores con su número, ping e IP|
+S|C|systeminfo|Muestra la configuración interna compartida|
+S|C|tell|Mensaje privado a un jugador|<número> <texto>
+S|C|toggle|Alterna una variable entre valores|<variable> [valores]
+S|C|touchFile|Marca un archivo como usado|<archivo>
+S|C|unset|Elimina una variable creada a mano|<variable>
+S|C|vminfo|Información de los módulos del juego|
+S|C|vmprofile|Rendimiento de los módulos del juego|
+S|C|vstr|Ejecuta el contenido de una variable|<variable>
+S|C|wait|Espera unos fotogramas antes de seguir|<fotogramas>
+S|C|which|Dice de qué archivo sale un recurso|<archivo>
+S|C|writeconfig|Guarda la configuración en un archivo|<archivo.cfg>
+S|V|ai_scriptName|R|
+S|V|arch||win_mingw x86
+S|V|bot_debug||0
+S|V|bot_developer||0
+S|V|bot_enable||0
+S|V|bot_fastchat||0
+S|V|bot_grapple||0
+S|V|bot_groundonly||1
+S|V|bot_minplayers||0
+S|V|bot_nochat||0
+S|V|bot_reachability||0
+S|V|bot_reloadcharacters||0
+S|V|bot_rocketjump||1
+S|V|bot_testichat||0
+S|V|bot_testrchat||0
+S|V|bot_thinktime||100
+S|V|capturelimit|A|8
+S|V|cm_noAreas|C|0
+S|V|cm_noCurves|C|0
+S|V|cm_playerCurveClip|AC|1
+S|V|com_abnormalExit|R|
+S|V|com_altivec|A|0
+S|V|com_ansiColor|A|0
+S|V|com_basegame|I|
+S|V|com_blood|A|1
+S|V|com_buildScript||0
+S|V|com_busyWait|A|0
+S|V|com_cameraMode|C|0
+S|V|com_errorMessage|R|
+S|V|com_expectedhunkusage||-1
+S|V|com_gamename|SI|
+S|V|com_homepath|I|
+S|V|com_hunkMegs|AL|256
+S|V|com_hunkused||52249088
+S|V|com_introplayed|A|1
+S|V|com_legacyprotocol|I|
+S|V|com_legacyversion|A|0
+S|V|com_maxfps|AL|85
+S|V|com_maxfpsMinimized|A|0
+S|V|com_maxfpsUnfocused|A|0
+S|V|com_minimized|R|
+S|V|com_pipefile|AL|
+S|V|com_protocol|SI|
+S|V|com_recommendedSet|A|1
+S|V|com_showtrace|C|0
+S|V|com_soundMegs|A|24
+S|V|com_speeds||0
+S|V|com_standalone|R|
+S|V|com_unfocused|R|
+S|V|com_zoneMegs|AL|64
+S|V|dedicated|L|1
+S|V|devdll|R|
+S|V|developer||0
+S|V|dmflags|A|0
+S|V|fixedtime|C|0
+S|V|fraglimit|A|0
+S|V|fs_basegame|I|
+S|V|fs_basepath|I|
+S|V|fs_debug||0
+S|V|fs_game|sI|
+S|V|fs_homepath|I|
+S|V|fs_steampath|I|
+S|V|g_alliedmaxlives|SL|0
+S|V|g_allowGiveAmmo||0
+S|V|g_allowvote|A|1
+S|V|g_altStopwatchMode|A|0
+S|V|g_announcer||0
+S|V|g_antilag|SA|0
+S|V|g_antiwarp||1
+S|V|g_awards||0
+S|V|g_axismaxlives|SL|0
+S|V|g_banIPs|A|
+S|V|g_betting||0
+S|V|g_binocs||0
+S|V|g_bluelimbotime|SL|30000
+S|V|g_botGib||1
+S|V|g_botTeam||0
+S|V|g_centerView||0
+S|V|g_complaintlimit|A|3
+S|V|g_currentRound||0
+S|V|g_dbgRevive||0
+S|V|g_deathmatch|sL|0
+S|V|g_debugAlloc||0
+S|V|g_debugBullets|C|0
+S|V|g_debugDamage|C|0
+S|V|g_debugMove||0
+S|V|g_debugPlayerHitboxes|C|0
+S|V|g_doWarmup|A|1
+S|V|g_dragCorpse|A|0
+S|V|g_dropItems||0
+S|V|g_dynoFuseTime|C|30000
+S|V|g_enableBreath|S|1
+S|V|g_enforcemaxlives|A|1
+S|V|g_engExtraClips||0
+S|V|g_engineerChargeTime|SL|30000
+S|V|g_fakePing||0
+S|V|g_fastres|A|0
+S|V|g_fastResMsec|A|1000
+S|V|g_filterBan|A|1
+S|V|g_fixedphysics||0
+S|V|g_flagLock|L|0
+S|V|g_footstepAudibleRange|C|256
+S|V|g_forcerespawn||0
+S|V|g_friendlyFire|SA|1
+S|V|g_gameskill|SL|3
+S|V|g_gametype|SUL|5
+S|V|g_goomba||0
+S|V|g_goombaDmg||1
+S|V|g_gravity||800
+S|V|g_helmetProtection||0
+S|V|g_httpdownhost|S|
+S|V|g_inactivity||0
+S|V|g_instaGib||0
+S|V|g_kickItems||0
+S|V|g_knifeDamage||35
+S|V|g_knifeonly||0
+S|V|g_knockback||1000
+S|V|g_listEntity||0
+S|V|g_localTeamPref||
+S|V|g_log|A|games.log
+S|V|g_logsync|A|0
+S|V|g_LTChargeTime|SL|40000
+S|V|g_ltExtraClips||0
+S|V|g_LTinfomsg||0
+S|V|g_LTNades||1
+S|V|g_mapConfigs||
+S|V|g_mauserExtraClips||0
+S|V|g_maxGameClients|SAL|0
+S|V|g_maxKnives||5
+S|V|g_maxlives|SAL|0
+S|V|g_maxWarp||4
+S|V|g_medExtraClips||0
+S|V|g_medicChargeTime|SL|45000
+S|V|g_MedNades||1
+S|V|g_mg42arc||0
+S|V|g_minGameClients|S|8
+S|V|g_missionStats|R|
+S|V|g_motd|A|
+S|V|g_msg1||
+S|V|g_msg10||
+S|V|g_msg2||
+S|V|g_msg3||
+S|V|g_msg4||
+S|V|g_msg5||
+S|V|g_msg6||
+S|V|g_msg7||
+S|V|g_msg8||
+S|V|g_msg9||
+S|V|g_msgpos||0
+S|V|g_msgs||0
+S|V|g_msgtime||45
+S|V|g_multikillTime||1000
+S|V|g_muteSpecs||0
+S|V|g_nadePacks||0
+S|V|g_needpass||0
+S|V|g_nextTimeLimit||0
+S|V|g_noTeamSwitching|A|0
+S|V|g_panzerExtraClips||0
+S|V|g_password|U|
+S|V|g_pistolExtraClips||0
+S|V|g_podiumDist||80
+S|V|g_podiumDrop||70
+S|V|g_poison||0
+S|V|g_poisonDmg||10
+S|V|g_privateMessages||0
+S|V|g_quadfactor||3
+S|V|g_rankings||0
+S|V|g_redlimbotime|SL|40000
+S|V|g_reportGibs||0
+S|V|g_reportRevives||0
+S|V|g_reportTaps||0
+S|V|g_restarted|R|
+S|V|g_scriptDebug||0
+S|V|g_scriptName|R|
+S|V|g_shortcuts||0
+S|V|g_shove|A|0
+S|V|g_shoveNoZ|A|1
+S|V|g_showHeadshotRatio||0
+S|V|g_smokeGrenades||0
+S|V|g_smoothClients||1
+S|V|g_soldExtraClips||0
+S|V|g_soldierChargeTime|SL|20000
+S|V|g_spAwards|A|
+S|V|g_speed||320
+S|V|g_spScores1|A|
+S|V|g_spScores2|A|
+S|V|g_spScores3|A|
+S|V|g_spScores4|A|
+S|V|g_spScores5|A|
+S|V|g_spSkill|A|2
+S|V|g_spVideos|A|
+S|V|g_stopMovers||0
+S|V|g_swapteams|R|
+S|V|g_synchronousClients|s|0
+S|V|g_teamAutoJoin|A|0
+S|V|g_teamForceBalance|A|0
+S|V|g_testPain|C|0
+S|V|g_throwableKnives||0
+S|V|g_unlockWeapons||0
+S|V|g_userAim|C|1
+S|V|g_userAlliedRespawnTime||0
+S|V|g_userAxisRespawnTime||0
+S|V|g_userTimeLimit||0
+S|V|g_venomDamage||20
+S|V|g_venomExtraClips||0
+S|V|g_venomSpread||600
+S|V|g_voiceChatsAllowed|A|4
+S|V|g_voteFlags|SA|255
+S|V|g_warmup|A|20
+S|V|g_warmupDamage||0
+S|V|g_warmupLatch||1
+S|V|g_waterRevive||0
+S|V|g_weaponrespawn||5
+S|V|g_weaponTeamRespawn||30
+S|V|gamedate|R|
+S|V|gamename|SR|
+S|V|gamestate|R|
+S|V|j_forward|A|-0.25
+S|V|j_forward_axis|A|1
+S|V|j_pitch|A|0.022
+S|V|j_pitch_axis|A|3
+S|V|j_side|A|0.25
+S|V|j_side_axis|A|0
+S|V|j_up|A|0
+S|V|j_up_axis|A|4
+S|V|j_yaw|A|-0.022
+S|V|j_yaw_axis|A|2
+S|V|journal|I|
+S|V|logfile||2
+S|V|mapname|SR|
+S|V|mod_url|SR|
+S|V|mod_version|SR|
+S|V|net_dropsim||
+S|V|net_enabled|AL|3
+S|V|net_ip|L|0.0.0.0
+S|V|net_ip6|L|::
+S|V|net_mcast6addr|AL|ff04::696f:7175:616b:6533
+S|V|net_mcast6iface|AL|0
+S|V|net_noipx|A|0
+S|V|net_noudp|A|0
+S|V|net_port|L|27971
+S|V|net_port6|L|27960
+S|V|net_qport|I|
+S|V|net_socksEnabled|AL|0
+S|V|net_socksPassword|AL|
+S|V|net_socksPort|AL|1080
+S|V|net_socksServer|AL|
+S|V|net_socksUsername|AL|
+S|V|nextmap||map_restart 0
+S|V|omnibot_enable|A|1
+S|V|omnibot_flags|A|0
+S|V|omnibot_path|A|
+S|V|omnibot_playing|SR|
+S|V|pmove_fixed|s|0
+S|V|pmove_msec|s|8
+S|V|protocol|R|
+S|V|rconPassword||
+S|V|savegame_loading||0
+S|V|server1|A|
+S|V|server10|A|
+S|V|server11|A|
+S|V|server12|A|
+S|V|server13|A|
+S|V|server14|A|
+S|V|server15|A|
+S|V|server16|A|
+S|V|server2|A|
+S|V|server3|A|
+S|V|server4|A|
+S|V|server5|A|
+S|V|server6|A|
+S|V|server7|A|
+S|V|server8|A|
+S|V|server9|A|
+S|V|showdrop||0
+S|V|showpackets||0
+S|V|sv_allowAnonymous|S|0
+S|V|sv_allowDownload|A|1
+S|V|sv_banFile|A|serverbans.dat
+S|V|sv_cheats|sR|
+S|V|sv_dl_maxRate|A|42000
+S|V|sv_dlRate|SA|100
+S|V|sv_dlURL|SA|
+S|V|sv_floodProtect|SA|1
+S|V|sv_forceNameUniq|A|
+S|V|sv_fps||20
+S|V|sv_hostname|SA|
+S|V|sv_keywords|S|
+S|V|sv_killserver||0
+S|V|sv_lanForceRate|A|1
+S|V|sv_mapChecksum|R|
+S|V|sv_mapname|SR|
+S|V|sv_master1||wolfmaster.idsoftware.com
+S|V|sv_master2|A|
+S|V|sv_master3|A|
+S|V|sv_master4|A|
+S|V|sv_master5|A|
+S|V|sv_maxclients|SAL|20
+S|V|sv_maxPing|SA|0
+S|V|sv_maxRate|SA|0
+S|V|sv_minPing|SA|0
+S|V|sv_minRate|SA|0
+S|V|sv_onlyVisibleClients||0
+S|V|sv_packetdelay|C|0
+S|V|sv_padPackets||0
+S|V|sv_pakNames|sR|
+S|V|sv_paks|sR|
+S|V|sv_paused|R|
+S|V|sv_privateClients|S|0
+S|V|sv_privatePassword||
+S|V|sv_punkbuster|A|0
+S|V|sv_pure|s|0
+S|V|sv_reconnectlimit||3
+S|V|sv_referencedPakNames|sR|
+S|V|sv_referencedPaks|sR|
+S|V|sv_running|R|
+S|V|sv_screenshake|A|5
+S|V|sv_serverid|sR|
+S|V|sv_serverRestarting||0
+S|V|sv_showAverageBPS||0
+S|V|sv_showloss||0
+S|V|sv_timeout||240
+S|V|sv_voip|L|1
+S|V|sv_voipProtocol|sR|
+S|V|sv_zombietime||2
+S|V|svg_healthstring|A|Salud
+S|V|svg_timestring|A|Tempo
+S|V|timedemo|C|0
+S|V|timelimit|SA|8
+S|V|timescale|sC|1
+S|V|URL|SA|
+S|V|version|SR|
+S|V|vid_xpos|A|3
+S|V|vid_ypos|A|22
+S|V|vm_cgame|A|0
+S|V|vm_game|A|0
+S|V|vm_minQvmHunkMegs|A|2
+S|V|vm_ui|A|0
+J|C|+activate|Usar o abrir (mientras se mantiene la tecla)|
+J|C|+attack|Disparar (mientras se mantiene la tecla)|
+J|C|+attack2|Disparo secundario (mientras se mantiene la tecla)|
+J|C|+back|Caminar hacia atrás (mientras se mantiene la tecla)|
+J|C|+button1|Uso interno o de depuración del motor|
+J|C|+button4|Uso interno o de depuración del motor|
+J|C|+dropweapon|Soltar el arma (mientras se mantiene la tecla)|
+J|C|+forward|Caminar hacia adelante (mientras se mantiene la tecla)|
+J|C|+inventory|Inventario (mientras se mantiene la tecla)|
+J|C|+kick|Patada (mientras se mantiene la tecla)|
+J|C|+leanleft|Asomarse a la izquierda (mientras se mantiene la tecla)|
+J|C|+leanright|Asomarse a la derecha (mientras se mantiene la tecla)|
+J|C|+left|Girar a la izquierda (mientras se mantiene la tecla)|
+J|C|+lookdown|Mirar abajo (mientras se mantiene la tecla)|
+J|C|+lookup|Mirar arriba (mientras se mantiene la tecla)|
+J|C|+mlook|Mirar con el ratón (mientras se mantiene la tecla)|
+J|C|+movedown|Agacharse (mientras se mantiene la tecla)|
+J|C|+moveleft|Moverse a la izquierda (mientras se mantiene la tecla)|
+J|C|+moveright|Moverse a la derecha (mientras se mantiene la tecla)|
+J|C|+moveup|Saltar (mientras se mantiene la tecla)|
+J|C|+quickgren|Granada rápida (mientras se mantiene la tecla)|
+J|C|+reload|Recargar (mientras se mantiene la tecla)|
+J|C|+right|Girar a la derecha (mientras se mantiene la tecla)|
+J|C|+salute|Saludar (mientras se mantiene la tecla)|
+J|C|+scores|Ver la tabla de puntos (mientras se mantiene la tecla)|
+J|C|+speed|Caminar o correr (mientras se mantiene la tecla)|
+J|C|+sprint|Correr rápido (mientras se mantiene la tecla)|
+J|C|+strafe|Moverse de lado (mientras se mantiene la tecla)|
+J|C|+useitem|Usar el objeto elegido (mientras se mantiene la tecla)|
+J|C|+voiprecord|Hablar por voz (mientras se mantiene la tecla)|
+J|C|+wbutton7|Uso interno o de depuración del motor|
+J|C|+zoom|Usar binoculares o mira (mientras se mantiene la tecla)|
+J|C|-activate|Suelta +activate (usar o abrir)|
+J|C|-attack|Suelta +attack (disparar)|
+J|C|-attack2|Suelta +attack2 (disparo secundario)|
+J|C|-back|Suelta +back (caminar hacia atrás)|
+J|C|-button1|Suelta +button1|
+J|C|-button4|Suelta +button4|
+J|C|-dropweapon|Suelta +dropweapon (soltar el arma)|
+J|C|-forward|Suelta +forward (caminar hacia adelante)|
+J|C|-inventory|Suelta +inventory (inventario)|
+J|C|-kick|Suelta +kick (patada)|
+J|C|-leanleft|Suelta +leanleft (asomarse a la izquierda)|
+J|C|-leanright|Suelta +leanright (asomarse a la derecha)|
+J|C|-left|Suelta +left (girar a la izquierda)|
+J|C|-lookdown|Suelta +lookdown (mirar abajo)|
+J|C|-lookup|Suelta +lookup (mirar arriba)|
+J|C|-mlook|Suelta +mlook (mirar con el ratón)|
+J|C|-movedown|Suelta +movedown (agacharse)|
+J|C|-moveleft|Suelta +moveleft (moverse a la izquierda)|
+J|C|-moveright|Suelta +moveright (moverse a la derecha)|
+J|C|-moveup|Suelta +moveup (saltar)|
+J|C|-quickgren|Suelta +quickgren (granada rápida)|
+J|C|-reload|Suelta +reload (recargar)|
+J|C|-right|Suelta +right (girar a la derecha)|
+J|C|-salute|Suelta +salute (saludar)|
+J|C|-scores|Suelta +scores (ver la tabla de puntos)|
+J|C|-speed|Suelta +speed (caminar o correr)|
+J|C|-sprint|Suelta +sprint (correr rápido)|
+J|C|-strafe|Suelta +strafe (moverse de lado)|
+J|C|-useitem|Suelta +useitem (usar el objeto elegido)|
+J|C|-voiprecord|Suelta +voiprecord (hablar por voz)|
+J|C|-wbutton7|Suelta +wbutton7|
+J|C|-zoom|Suelta +zoom (usar binoculares o mira)|
+J|C|addbot|Añade un bot|<bot> <dificultad>
+J|C|banaddr|Banea una IP o a un jugador|<IP o número>
+J|C|bandel|Quita un baneo|<IP o número de la lista>
+J|C|bind|Asigna una tecla|<tecla> "<orden>"
+J|C|bindlist|Lista tus teclas|
+J|C|cache_endgather|Uso interno o de depuración del motor|
+J|C|cache_mapchange|Uso interno o de depuración del motor|
+J|C|cache_setindex|Uso interno o de depuración del motor|
+J|C|cache_startgather|Uso interno o de depuración del motor|
+J|C|cache_usedfile|Uso interno o de depuración del motor|
+J|C|callvote|Propone una votación|<tema> <valor>
+J|C|centerview|Centra la vista|
+J|C|changeVectors|Depuración: estadísticas de red|
+J|C|cinematic|Reproduce una cinemática|<archivo>
+J|C|clear|Limpia la consola|
+J|C|clientinfo|Muestra tu configuración de jugador|
+J|C|clientkick|Expulsa a un jugador por su número|<número>
+J|C|CloseLimboMenu|Cierra el menú de espera|
+J|C|cmd|Envía una orden al servidor|<orden>
+J|C|cmdlist|Lista todos los comandos|[filtro]
+J|C|condump|Guarda la consola en un archivo|<archivo.txt>
+J|C|configstrings|Depuración: datos compartidos del mapa|
+J|C|connect|Entra a un servidor|<IP:puerto>
+J|C|cropimages|Uso interno o de depuración del motor|
+J|C|cvar_modified|Lista las variables cambiadas|
+J|C|cvar_restart|Devuelve TODAS las variables a su valor normal|
+J|C|cvarlist|Lista todas las variables|[filtro]
+J|C|demo|Reproduce una demo|<nombre>
+J|C|devmap|Abre un mapa con trucos|<mapa>
+J|C|dir|Lista archivos del juego|<carpeta> [extensión]
+J|C|disconnect|Sale del servidor|
+J|C|dumploc|Uso interno o de depuración del motor|
+J|C|dumpuser|Muestra los datos de un jugador|<nombre>
+J|C|echo|Escribe un texto en la consola|<texto>
+J|C|exceptaddr|Permite una IP aunque esté baneada|<IP o número>
+J|C|exceptdel|Quita una excepción|<IP o número de la lista>
+J|C|exec|Ejecuta un archivo .cfg|<archivo>
+J|C|execq|Ejecuta un archivo .cfg sin avisar|<archivo>
+J|C|fade|Fundido de pantalla|
+J|C|fdir|Busca archivos del juego|<filtro>
+J|C|flushbans|Borra todos los baneos y excepciones|
+J|C|follow|Sigue a un jugador como espectador|<jugador>
+J|C|follownext|Sigue al jugador siguiente|
+J|C|followprev|Sigue al jugador anterior|
+J|C|fs_openedList|Uso interno o de depuración del motor|
+J|C|fs_referencedList|Uso interno o de depuración del motor|
+J|C|game_restart|Cambia de mod sin cerrar|<carpeta>
+J|C|gfxinfo|Información de tu gráfica|
+J|C|give|Te da objetos|all, health, ammo, armor, weapons
+J|C|globalservers|Busca servidores en internet|
+J|C|god|Modo dios: activa o quita|
+J|C|heartbeat|Vuelve a anunciar el servidor en la lista pública|
+J|C|help|Ayuda|
+J|C|imagelist|Lista las imágenes cargadas|
+J|C|in_restart|Reinicia el teclado y el ratón|
+J|C|item|Elige un objeto|<número>
+J|C|itemnext|Objeto siguiente|
+J|C|itemprev|Objeto anterior|
+J|C|kick|Expulsa a un jugador por su nombre|<nombre>
+J|C|kickall|Expulsa a todos los jugadores|
+J|C|kickbots|Expulsa a los bots|
+J|C|kicknum|Expulsa a un jugador por su número|<número>
+J|C|kill|Muere y reaparece|
+J|C|killserver|Cierra la partida del servidor|
+J|C|levelshot|Captura cuadrada del mapa|
+J|C|LimboMessage|Uso interno o de depuración del motor|
+J|C|listbans|Muestra los baneos y las excepciones|
+J|C|loaddeferred|Uso interno o de depuración del motor|
+J|C|loadhud|Vuelve a cargar el HUD|
+J|C|LoadTranslations|Uso interno o de depuración del motor|
+J|C|localservers|Busca servidores en la red local|
+J|C|map|Abre un mapa|<mapa>
+J|C|map_restart|Reinicia el mapa actual|<segundos>
+J|C|meminfo|Muestra el uso de memoria|
+J|C|messagemode|Abre el chat|
+J|C|messagemode2|Abre el chat de equipo|
+J|C|messagemode3|Abre un chat privado|
+J|C|messagemode4|Abre un chat privado|
+J|C|minimize|Minimiza el juego|
+J|C|modelist|Uso interno o de depuración del motor|
+J|C|modellist|Lista los modelos cargados|
+J|C|mp_QuickMessage|Menú de mensajes rápidos|
+J|C|net_restart|Reinicia la red|
+J|C|net_stop|Apaga la red|
+J|C|nextframe|Uso interno o de depuración del motor|
+J|C|nextskin|Uso interno o de depuración del motor|
+J|C|noclip|Atravesar paredes: activa o quita|
+J|C|nofatigue|Correr sin cansarse: activa o quita|
+J|C|notarget|Los enemigos te ignoran: activa o quita|
+J|C|OpenLimboMenu|Abre el menú de espera|
+J|C|path|Muestra las carpetas y .pk3 en uso|
+J|C|ping|Mide el ping de un servidor|<IP:puerto>
+J|C|prevframe|Uso interno o de depuración del motor|
+J|C|prevskin|Uso interno o de depuración del motor|
+J|C|print|Muestra una variable|<variable>
+J|C|quit|Cierra el programa|
+J|C|rcon|Envía una orden como administrador remoto|<orden>
+J|C|reconnect|Vuelve a entrar al último servidor|
+J|C|record|Graba una demo|<nombre>
+J|C|rehashbans|Vuelve a leer el archivo de baneos|
+J|C|reset|Devuelve una variable a su valor normal|<variable>
+J|C|reset_match|Pide reiniciar la partida|
+J|C|SaveNewTranslations|Uso interno o de depuración del motor|
+J|C|SaveTranslations|Uso interno o de depuración del motor|
+J|C|say|Mensaje para todos|<texto>
+J|C|say_limbo|Mensaje a los que esperan|<texto>
+J|C|say_team|Mensaje al equipo|<texto>
+J|C|screenshot|Captura de pantalla|
+J|C|screenshotJPEG|Captura de pantalla en JPG|
+J|C|sectorlist|Depuración: reparto de objetos en el mapa|
+J|C|serverinfo|Muestra la información pública del servidor|
+J|C|serverstatus|Consulta el estado de un servidor|<IP:puerto>
+J|C|set|Cambia una variable|<variable> <valor>
+J|C|seta|Cambia una variable y la guarda|<variable> <valor>
+J|C|setenv|Cambia una variable del sistema para el programa|<nombre> <valor>
+J|C|setRecommended|Pone los gráficos recomendados|
+J|C|sets|Cambia una variable visible para los jugadores|<variable> <valor>
+J|C|setspawnpt|Elige el punto de reaparición|<número>
+J|C|setu|Cambia una variable enviada al servidor|<variable> <valor>
+J|C|setviewpos|Te mueve a una posición|<x> <y> <z> <giro>
+J|C|SetWeaponCrosshair|Elige la mira del arma|<número>
+J|C|shaderlist|Lista los materiales cargados|
+J|C|showip|Muestra tu IP|
+J|C|sizedown|Reduce la vista|
+J|C|sizeup|Agranda la vista|
+J|C|skinlist|Lista las texturas de personajes|
+J|C|snd_restart|Reinicia el sonido|
+J|C|spdevmap|Abre un mapa individual con trucos|<mapa>
+J|C|spmap|Abre un mapa en modo individual|<mapa>
+J|C|start_match|Pide empezar la partida|
+J|C|startLimboMode|Uso interno o de depuración del motor|
+J|C|startSingleplayer|Abre la campaña individual|
+J|C|stats|Estadísticas|
+J|C|status|Lista los jugadores con su número, ping e IP|
+J|C|stopLimboMode|Uso interno o de depuración del motor|
+J|C|stoprecord|Termina la grabación de la demo|
+J|C|stopvideo|Termina el video|
+J|C|swap_teams|Pide intercambiar los equipos|
+J|C|systeminfo|Muestra la configuración interna compartida|
+J|C|taginfo|Uso interno o de depuración del motor|
+J|C|tcmd|Uso interno o de depuración del motor|
+J|C|team|Cambia de equipo|<equipo>
+J|C|tell|Mensaje privado a un jugador|<número> <texto>
+J|C|tell_attacker|Mensaje a quien te atacó|<texto>
+J|C|tell_target|Mensaje a quien apuntas|<texto>
+J|C|testgun|Depuración: prueba un arma|<modelo>
+J|C|testmodel|Depuración: prueba un modelo|<modelo>
+J|C|toggle|Alterna una variable entre valores|<variable> [valores]
+J|C|toggleconsole|Abre o cierra la consola|
+J|C|togglemenu|Abre o cierra el menú|
+J|C|touchFile|Marca un archivo como usado|<archivo>
+J|C|ui_restart|Reinicia el menú|
+J|C|unbind|Libera una tecla|<tecla>
+J|C|unbindall|Borra TODAS tus teclas|
+J|C|unset|Elimina una variable creada a mano|<variable>
+J|C|updatehunkusage|Uso interno o de depuración del motor|
+J|C|updatescreen|Uso interno o de depuración del motor|
+J|C|vid_restart|Reinicia los gráficos para aplicar cambios|
+J|C|video|Convierte la demo en video|<nombre>
+J|C|viewpos|Muestra tu posición|
+J|C|vminfo|Información de los módulos del juego|
+J|C|vmprofile|Rendimiento de los módulos del juego|
+J|C|VoiceChat|Frase de voz para todos|<frase>
+J|C|VoiceTeamChat|Frase de voz al equipo|<frase>
+J|C|voip|Ajustes del chat de voz|<orden>
+J|C|vote|Vota|yes o no
+J|C|vstr|Ejecuta el contenido de una variable|<variable>
+J|C|wait|Espera unos fotogramas antes de seguir|<fotogramas>
+J|C|weapalt|Función alterna del arma|
+J|C|weaplastused|Última arma usada|
+J|C|weapnext|Arma siguiente|
+J|C|weapnextinbank|Arma siguiente del grupo|
+J|C|weapon|Elige un arma|<número>
+J|C|weaponbank|Elige un grupo de armas|<número>
+J|C|weapprev|Arma anterior|
+J|C|weapprevinbank|Arma anterior del grupo|
+J|C|where|Muestra tu posición|
+J|C|which|Dice de qué archivo sale un recurso|<archivo>
+J|C|writeconfig|Guarda la configuración en un archivo|<archivo.cfg>
+J|C|zoomin|Acerca la mira|
+J|C|zoomout|Aleja la mira|
+J|V|activeAction||
+J|V|arch||win_mingw x86
+J|V|bot_debug||0
+J|V|bot_developer||0
+J|V|bot_enable||0
+J|V|bot_fastchat||0
+J|V|bot_grapple||0
+J|V|bot_groundonly||1
+J|V|bot_minplayers||0
+J|V|bot_nochat||0
+J|V|bot_reachability||0
+J|V|bot_reloadcharacters||0
+J|V|bot_rocketjump||1
+J|V|bot_testichat||0
+J|V|bot_testrchat||0
+J|V|bot_thinktime||100
+J|V|cg_animspeed|C|1
+J|V|cg_animState|C|0
+J|V|cg_autoactivate|UA|1
+J|V|cg_autoReload|UA|1
+J|V|cg_autoswitch|A|0
+J|V|cg_blinktime|A|100
+J|V|cg_bloodTime|A|120
+J|V|cg_bobpitch|A|0.002
+J|V|cg_bobroll|A|0.002
+J|V|cg_bobup|A|0.005
+J|V|cg_brassTime|A|2500
+J|V|cg_cameraOrbit|C|0
+J|V|cg_cameraOrbitDelay|A|50
+J|V|cg_centertime|C|5
+J|V|cg_clipboardName|R|
+J|V|cg_coronafardist|A|1536
+J|V|cg_coronas|A|1
+J|V|cg_crosshairHealth|A|1
+J|V|cg_crosshairSize|A|48
+J|V|cg_crosshairX|A|0
+J|V|cg_crosshairY|A|0
+J|V|cg_currentSelectedPlayer|A|0
+J|V|cg_currentSelectedPlayerName|A|
+J|V|cg_cursorHints|A|1
+J|V|cg_cycleAllWeaps|A|1
+J|V|cg_debuganim|C|0
+J|V|cg_debugevents|C|0
+J|V|cg_debugposition|C|0
+J|V|cg_deferPlayers|A|1
+J|V|cg_descriptiveText|A|1
+J|V|cg_draw2D|C|1
+J|V|cg_draw3dIcons|A|1
+J|V|cg_drawAllWeaps|A|1
+J|V|cg_drawAmmoWarning|A|1
+J|V|cg_drawAttacker|A|1
+J|V|cg_drawCompass|A|1
+J|V|cg_drawCrosshair|A|1
+J|V|cg_drawCrosshairNames|A|
+J|V|cg_drawCrosshairPickups|A|1
+J|V|cg_drawFPGun|A|1
+J|V|cg_drawFPS|A|0
+J|V|cg_drawFrags|A|1
+J|V|cg_drawGamemodels|C|1
+J|V|cg_drawGun|A|1
+J|V|cg_drawIcons|A|1
+J|V|cg_drawNotifyText|A|1
+J|V|cg_drawRewards|A|1
+J|V|cg_drawSnapshot|A|0
+J|V|cg_drawSpreadScale|A|1
+J|V|cg_drawStatus|A|1
+J|V|cg_drawTeamOverlay|A|2
+J|V|cg_drawTimer|A|0
+J|V|cg_errordecay||100
+J|V|cg_fixedAspect|AL|2
+J|V|cg_fixedAspectFOV|A|1
+J|V|cg_footsteps|C|1
+J|V|cg_fov|A|100
+J|V|cg_gibs|A|1
+J|V|cg_gun_frame||0
+J|V|cg_gunX|C|0
+J|V|cg_gunY|C|0
+J|V|cg_gunZ|C|0
+J|V|cg_hudAlpha|A|1.0
+J|V|cg_hudFiles|A|ui_mp/hud.txt
+J|V|cg_ignore||0
+J|V|cg_lagometer|A|0
+J|V|cg_letterbox||0
+J|V|cg_marktime|A|20000
+J|V|cg_noplayeranims|C|0
+J|V|cg_nopredict||0
+J|V|cg_norender||0
+J|V|cg_noTaunt|A|0
+J|V|cg_notebookpages|R|
+J|V|cg_noVoiceChats|A|0
+J|V|cg_noVoiceText|A|0
+J|V|cg_popupLimboMenu|A|1
+J|V|cg_predictItems|UA|1
+J|V|cg_quickMessageAlt|A|1
+J|V|cg_railTrailTime|A|400
+J|V|cg_recoilPitch|R|
+J|V|cg_reticleBrightness|A|0.7
+J|V|cg_reticles|C|1
+J|V|cg_reticleType|A|1
+J|V|cg_runpitch|A|0.002
+J|V|cg_runroll|A|0.005
+J|V|cg_selectedPlayer|A|0
+J|V|cg_selectedPlayerName|A|
+J|V|cg_shadows|A|1
+J|V|cg_showAIState|C|0
+J|V|cg_showblood|A|1
+J|V|cg_showmiss||0
+J|V|cg_simpleItems|A|0
+J|V|cg_skybox|C|1
+J|V|cg_stats||0
+J|V|cg_stereoSeparation|R|
+J|V|cg_swingSpeed|C|0.1
+J|V|cg_teamChatHeight|A|8
+J|V|cg_teamChatsOnly|A|0
+J|V|cg_teamChatTime|A|8000
+J|V|cg_thirdPerson|C|0
+J|V|cg_thirdPersonAngle|C|0
+J|V|cg_thirdPersonRange|C|80
+J|V|cg_timescaleFadeEnd||1
+J|V|cg_timescaleFadeSpeed||0
+J|V|cg_tracerchance|C|0.4
+J|V|cg_tracerlength|C|160
+J|V|cg_tracerSpeed|C|4500
+J|V|cg_tracerwidth|C|0.8
+J|V|cg_ui_voteFlags||255
+J|V|cg_uselessNostalgia|A|0
+J|V|cg_useWeapsForZoom|A|1
+J|V|cg_viewsize|A|100
+J|V|cg_voiceSpriteTime|A|6000
+J|V|cg_weaponCycleDelay|A|150
+J|V|cg_wolfparticles|A|1
+J|V|cg_zoomDefaultBinoc|A|22.5
+J|V|cg_zoomDefaultFG|A|55
+J|V|cg_zoomDefaultSniper|A|20
+J|V|cg_zoomDefaultSnooper|A|40
+J|V|cg_zoomfov|A|22.5
+J|V|cg_zoomStepBinoc|A|3
+J|V|cg_zoomStepFG|A|10
+J|V|cg_zoomstepsniper|A|2
+J|V|cg_zoomStepSnooper|A|5
+J|V|cl_allowDownload|A|0
+J|V|cl_anglespeedkey||
+J|V|cl_anonymous|UA|0
+J|V|cl_autoRecordDemo|A|0
+J|V|cl_autoupdate|A|1
+J|V|cl_avidemo||0
+J|V|cl_aviFrameRate|A|25
+J|V|cl_aviMotionJpeg|A|1
+J|V|cl_bypassMouseInput||2
+J|V|cl_consoleKeys|A|
+J|V|cl_conXOffset||0
+J|V|cl_currentServerAddress||127.0.0.1:27973
+J|V|cl_debugMove||0
+J|V|cl_debugTranslation||0
+J|V|cl_downloadName||
+J|V|cl_forceavidemo||0
+J|V|cl_freelook|A|1
+J|V|cl_freezeDemo||0
+J|V|cl_guid|UR|
+J|V|cl_guidServerUniq|A|
+J|V|cl_lanForcePackets|A|1
+J|V|cl_language|A|4
+J|V|cl_maxpackets|A|15
+J|V|cl_maxPing|A|800
+J|V|cl_motd||1
+J|V|cl_motdString|R|
+J|V|cl_mouseAccel|A|0
+J|V|cl_mouseAccelOffset|A|5
+J|V|cl_mouseAccelStyle|A|0
+J|V|cl_mumbleScale|A|0.0254
+J|V|cl_nodelta||0
+J|V|cl_noprint||0
+J|V|cl_notebook|R|
+J|V|cl_packetdelay|C|0
+J|V|cl_packetdup|A|1
+J|V|cl_paused|R|
+J|V|cl_pitchspeed|A|140
+J|V|cl_punkbuster|A|0
+J|V|cl_renderer|AL|opengl1
+J|V|cl_run|A|1
+J|V|cl_running|R|
+J|V|cl_serverStatusResendTime||750
+J|V|cl_showmouserate||0
+J|V|cl_shownet||0
+J|V|cl_shownuments||0
+J|V|cl_showPing|A|0
+J|V|cl_showSend||0
+J|V|cl_showServerCommands||0
+J|V|cl_showTimeDelta||0
+J|V|cl_timedemoLog|A|
+J|V|cl_timeNudge||0
+J|V|cl_timeout||200
+J|V|cl_updateavailable|R|
+J|V|cl_updatefiles|R|
+J|V|cl_useMumble|AL|0
+J|V|cl_visibleClients||0
+J|V|cl_voip|A|0
+J|V|cl_voipCaptureMult|A|2.0
+J|V|cl_voipGainDuringCapture|A|0.2
+J|V|cl_voipProtocol|UR|
+J|V|cl_voipSend||0
+J|V|cl_voipSendTarget||spatial
+J|V|cl_voipShowMeter|A|1
+J|V|cl_voipUseVAD|A|0
+J|V|cl_voipVADThreshold|A|0.25
+J|V|cl_waitForFire|R|
+J|V|cl_wavefilerecord||0
+J|V|cl_yawspeed|A|140
+J|V|cm_noAreas|C|0
+J|V|cm_noCurves|C|0
+J|V|cm_playerCurveClip|AC|1
+J|V|color|UA|4
+J|V|com_abnormalExit|R|
+J|V|com_altivec|A|0
+J|V|com_ansiColor|A|0
+J|V|com_basegame|I|
+J|V|com_blood|A|1
+J|V|com_buildScript||0
+J|V|com_busyWait|A|0
+J|V|com_cameraMode|C|0
+J|V|com_errorDiagnoseIP||127.0.0.1
+J|V|com_errorMessage|R|
+J|V|com_expectedhunkusage|R|
+J|V|com_gamename|SI|
+J|V|com_homepath|I|
+J|V|com_hunkMegs|AL|256
+J|V|com_hunkused||21588544
+J|V|com_introplayed|A|1
+J|V|com_legacyprotocol|I|
+J|V|com_legacyversion|A|0
+J|V|com_maxfps|AL|85
+J|V|com_maxfpsMinimized|A|0
+J|V|com_maxfpsUnfocused|A|0
+J|V|com_minimized|R|
+J|V|com_missingFiles||
+J|V|com_pipefile|AL|
+J|V|com_protocol|SI|
+J|V|com_recommendedSet|A|1
+J|V|com_showtrace|C|0
+J|V|com_soundMegs|A|24
+J|V|com_speeds||0
+J|V|com_standalone|R|
+J|V|com_unfocused|R|
+J|V|com_zoneMegs|AL|32
+J|V|con_autochat|A|1
+J|V|con_autoclear|A|1
+J|V|con_debug|A|0
+J|V|con_notifytime||7
+J|V|con_restricted|I|
+J|V|debug_protocol||
+J|V|debuggraph|C|0
+J|V|dedicated|L|0
+J|V|devdll|R|
+J|V|developer||0
+J|V|dmflags|A|0
+J|V|fixedtime|C|0
+J|V|fraglimit|A|0
+J|V|fs_basegame|I|
+J|V|fs_basepath|I|
+J|V|fs_debug||0
+J|V|fs_game|sI|
+J|V|fs_homepath|I|
+J|V|fs_steampath|I|
+J|V|g_alliedmaxlives||0
+J|V|g_allowvote|A|1
+J|V|g_altStopwatchMode|A|0
+J|V|g_antilag|SA|0
+J|V|g_arenasFile|RI|
+J|V|g_axismaxlives||0
+J|V|g_botsFile|RI|
+J|V|g_complaintlimit|A|3
+J|V|g_currentRound||0
+J|V|g_enableBreath|S|1
+J|V|g_engineerChargeTime||30000
+J|V|g_fastres|A|0
+J|V|g_fastResMsec|A|1000
+J|V|g_friendlyFire|SA|1
+J|V|g_gameskill|SL|3
+J|V|g_gametype|SL|5
+J|V|g_localTeamPref||
+J|V|g_LTChargeTime||40000
+J|V|g_maxlives|SAL|0
+J|V|g_medicChargeTime||45000
+J|V|g_minGameClients|S|8
+J|V|g_missionStats|R|
+J|V|g_nextTimeLimit||0
+J|V|g_noTeamSwitching|A|0
+J|V|g_redlimbotime||40000
+J|V|g_soldierChargeTime||20000
+J|V|g_spAwards|A|
+J|V|g_spScores1|A|
+J|V|g_spScores2|A|
+J|V|g_spScores3|A|
+J|V|g_spScores4|A|
+J|V|g_spScores5|A|
+J|V|g_spSkill|AL|2
+J|V|g_spVideos|A|
+J|V|g_synchronousClients|sR|
+J|V|g_userAlliedRespawnTime||0
+J|V|g_userAxisRespawnTime||0
+J|V|g_userTimeLimit||0
+J|V|g_voteFlags|SA|255
+J|V|gamestate|R|
+J|V|graphheight|C|32
+J|V|graphscale|C|1
+J|V|graphshift|C|0
+J|V|handicap|UA|100
+J|V|head|UA|default
+J|V|headModel||
+J|V|hunk_soundadjust||0
+J|V|in_availableJoysticks|R|
+J|V|in_joyBallScale|A|0.02
+J|V|in_joystick|AL|0
+J|V|in_keyboardDebug|A|
+J|V|in_midi|A|0
+J|V|in_midichannel|A|1
+J|V|in_mididevice|A|0
+J|V|in_midiport|A|1
+J|V|in_mouse|A|1
+J|V|in_nograb|A|1
+J|V|j_forward|A|-0.25
+J|V|j_forward_axis|A|1
+J|V|j_pitch|A|0.022
+J|V|j_pitch_axis|A|3
+J|V|j_side|A|0.25
+J|V|j_side_axis|A|0
+J|V|j_up|A|0
+J|V|j_up_axis|A|4
+J|V|j_yaw|A|-0.022
+J|V|j_yaw_axis|A|2
+J|V|journal|I|
+J|V|joy_threshold|A|0.15
+J|V|logfile||2
+J|V|m_filter|A|0
+J|V|m_forward|A|0.25
+J|V|m_pitch|A|0.022
+J|V|m_side|A|0.25
+J|V|m_yaw|A|0.022
+J|V|mapname|SR|
+J|V|model|UA|multi
+J|V|mp_currentPlayerType||0
+J|V|mp_currentTeam||2
+J|V|mp_item1||0
+J|V|mp_pistol||0
+J|V|mp_playerType||0
+J|V|mp_team||2
+J|V|mp_weapon||0
+J|V|name|UA|
+J|V|net_dropsim||
+J|V|net_enabled|AL|3
+J|V|net_ip|L|0.0.0.0
+J|V|net_ip6|L|::
+J|V|net_mcast6addr|AL|ff04::696f:7175:616b:6533
+J|V|net_mcast6iface|AL|0
+J|V|net_noipx|A|0
+J|V|net_noudp|A|0
+J|V|net_port|L|27960
+J|V|net_port6|L|27961
+J|V|net_qport|I|
+J|V|net_socksEnabled|AL|0
+J|V|net_socksPassword|AL|
+J|V|net_socksPort|AL|1080
+J|V|net_socksServer|AL|
+J|V|net_socksUsername|AL|
+J|V|nextmap||
+J|V|password|U|
+J|V|pmove_fixed|sR|
+J|V|pmove_msec|sR|
+J|V|protocol|R|
+J|V|r_allowExtensions|AL|1
+J|V|r_allowResize|AL|0
+J|V|r_allowSoftwareGL|L|0
+J|V|r_ambientScale|C|0.5
+J|V|r_anaglyphMode|A|0
+J|V|r_ati_fsaa_samples|A|1
+J|V|r_ati_truform_normalmode|A|GL_PN_TRIANGLES_NORMAL_MODE_LINEAR
+J|V|r_ati_truform_pointmode|A|GL_PN_TRIANGLES_POINT_MODE_LINEAR
+J|V|r_ati_truform_tess|A|1
+J|V|r_availableModes|R|
+J|V|r_aviMotionJpegQuality|A|90
+J|V|r_bloom|A|0
+J|V|r_bloom_alpha|A|0.3
+J|V|r_bloom_darken|A|4
+J|V|r_bloom_diamond_size|A|8
+J|V|r_bloom_fast_sample|AL|0
+J|V|r_bloom_intensity|A|1.3
+J|V|r_bloom_sample_size|AL|128
+J|V|r_bonesDebug|C|0
+J|V|r_centerWindow|AL|0
+J|V|r_clear|C|0
+J|V|r_colorbits|AL|32
+J|V|r_colorMipLevels|L|0
+J|V|r_compressModels||0
+J|V|r_customaspect|A|1
+J|V|r_customheight|AL|1024
+J|V|r_customPixelAspect|AL|1
+J|V|r_customwidth|AL|1600
+J|V|r_debuglight||0
+J|V|r_debugSort|C|0
+J|V|r_debugSurface|C|0
+J|V|r_depthbits|AL|24
+J|V|r_detailtextures|AL|1
+J|V|r_directedScale|C|1
+J|V|r_displayRefresh|L|0
+J|V|r_dlightBacks|A|1
+J|V|r_drawBuffer|C|GL_BACK
+J|V|r_drawentities|C|1
+J|V|r_drawSun|A|1
+J|V|r_drawworld|C|1
+J|V|r_dynamiclight|A|0
+J|V|r_exportCompressedModels||0
+J|V|r_ext_ATI_pntriangles|AL|0
+J|V|r_ext_compiled_vertex_array|AL|1
+J|V|r_ext_compressed_textures|AL|1
+J|V|r_ext_gamma_control|A|1
+J|V|r_ext_max_anisotropy|AL|2
+J|V|r_ext_multisample|AL|0
+J|V|r_ext_multitexture|AL|1
+J|V|r_ext_NV_fog_dist|AL|0
+J|V|r_ext_texture_env_add|AL|1
+J|V|r_ext_texture_filter_anisotropic|AL|0
+J|V|r_facePlaneCull|A|1
+J|V|r_fastsky|A|0
+J|V|r_finish|A|0
+J|V|r_flareCoeff|C|150
+J|V|r_flareFade|C|5
+J|V|r_flares|A|1
+J|V|r_flareSize|C|40
+J|V|r_fullbright|L|0
+J|V|r_fullscreen|AL|0
+J|V|r_gamma|A|1.3
+J|V|r_glDriver|A|opengl32
+J|V|r_glIgnoreWicked3D|AL|0
+J|V|r_greyscale|AL|0
+J|V|r_highQualityVideo|A|1
+J|V|r_ignore|C|1
+J|V|r_ignoreFastPath|AL|
+J|V|r_ignoreGLErrors|A|1
+J|V|r_ignorehwgamma|AL|1
+J|V|r_inGameVideo|A|1
+J|V|r_intensity|L|1
+J|V|r_lastValidRenderer|A|AMD Radeon (TM) R9 350
+J|V|r_lightmap|C|0
+J|V|r_lockpvs|C|0
+J|V|r_lodbias|A|0
+J|V|r_lodCurveError|A|250
+J|V|r_lodscale|C|5
+J|V|r_logFile|C|0
+J|V|r_lowMemTextureSize|A|0
+J|V|r_mapOverBrightBits|L|2
+J|V|r_marksOnTriangleMeshes|A|0
+J|V|r_maxpolys||4096
+J|V|r_maxpolyverts||8192
+J|V|r_measureOverdraw|C|0
+J|V|r_mode|AL|3
+J|V|r_nobind|C|0
+J|V|r_noborder|AL|0
+J|V|r_nocull|C|0
+J|V|r_nocurves|C|0
+J|V|r_noportals|C|0
+J|V|r_norefresh|C|0
+J|V|r_novis|C|0
+J|V|r_nv_fogdist_mode|A|GL_EYE_RADIAL_NV
+J|V|r_offsetfactor|C|-1
+J|V|r_offsetunits|C|-2
+J|V|r_overBrightBits|AL|1
+J|V|r_picmip|AL|0
+J|V|r_picmip2|A|2
+J|V|r_portalOnly|C|0
+J|V|r_primitives|A|0
+J|V|r_printShaders||0
+J|V|r_railCoreWidth|A|1
+J|V|r_railSegmentLength|A|32
+J|V|r_railWidth|A|16
+J|V|r_rmse|AL|0.0
+J|V|r_roundImagesDown|AL|1
+J|V|r_saveFontData||0
+J|V|r_screenshotJpegQuality|A|90
+J|V|r_sdlDriver|R|
+J|V|r_showcluster|C|0
+J|V|r_showImages||0
+J|V|r_shownormals|C|0
+J|V|r_showsky|C|0
+J|V|r_showtris|C|0
+J|V|r_simpleMipMaps|AL|1
+J|V|r_singleShader|LC|0
+J|V|r_skipBackEnd|C|0
+J|V|r_smp|A|0
+J|V|r_speeds|C|0
+J|V|r_stencilbits|AL|0
+J|V|r_stereo|A|0
+J|V|r_stereoEnabled|AL|0
+J|V|r_stereoSeparation|A|64
+J|V|r_subdivisions|AL|4
+J|V|r_swapInterval|AL|0
+J|V|r_texturebits|AL|32
+J|V|r_textureMode|A|GL_LINEAR_MIPMAP_NEAREST
+J|V|r_uiFullScreen||0
+J|V|r_verbose|C|0
+J|V|r_vertexLight|AL|0
+J|V|r_wolffog|C|1
+J|V|r_zfar|C|0
+J|V|r_znear|C|4
+J|V|r_zproj|A|64
+J|V|rate|UA|3000
+J|V|rconAddress||
+J|V|rconPassword||
+J|V|s_alCapture|A|1
+J|V|s_alDevice|A|
+J|V|s_alDopplerFactor|A|1.0
+J|V|s_alDopplerSpeed|A|9000
+J|V|s_alGain|A|1.0
+J|V|s_alInputDevice|A|
+J|V|s_alPrecache|A|1
+J|V|s_alSources|A|128
+J|V|s_backend|R|
+J|V|s_defaultsound|A|0
+J|V|s_doppler|A|1
+J|V|s_initsound||0
+J|V|s_khz|A|22
+J|V|s_mixahead|A|0.2
+J|V|s_mixPreStep|A|0.05
+J|V|s_musicvolume|A|0.5
+J|V|s_muted|R|
+J|V|s_muteWhenMinimized|A|0
+J|V|s_muteWhenUnfocused|A|0
+J|V|s_separation|A|0.5
+J|V|s_useOpenAL|A|1
+J|V|s_volume|A|0.8
+J|V|s_wavonly|A|0
+J|V|scr_conspeed||3
+J|V|sensitivity|A|5
+J|V|server1|A|
+J|V|server10|A|
+J|V|server11|A|
+J|V|server12|A|
+J|V|server13|A|
+J|V|server14|A|
+J|V|server15|A|
+J|V|server16|A|
+J|V|server2|A|
+J|V|server3|A|
+J|V|server4|A|
+J|V|server5|A|
+J|V|server6|A|
+J|V|server7|A|
+J|V|server8|A|
+J|V|server9|A|
+J|V|sex|UA|male
+J|V|showdrop||0
+J|V|showpackets||0
+J|V|snaps|UA|20
+J|V|sv_allowAnonymous|S|0
+J|V|sv_allowDownload|A|1
+J|V|sv_banFile|A|serverbans.dat
+J|V|sv_cheats|sR|
+J|V|sv_dl_maxRate|A|42000
+J|V|sv_dlRate|SA|100
+J|V|sv_dlURL|SA|
+J|V|sv_floodProtect|SA|1
+J|V|sv_forceNameUniq|A|
+J|V|sv_fps||20
+J|V|sv_hostname|SA|
+J|V|sv_keywords|S|
+J|V|sv_killserver||0
+J|V|sv_lanForceRate|A|1
+J|V|sv_mapChecksum|R|
+J|V|sv_master1||wolfmaster.idsoftware.com
+J|V|sv_master2|A|
+J|V|sv_master3|A|
+J|V|sv_master4|A|
+J|V|sv_master5|A|
+J|V|sv_maxclients|SAL|20
+J|V|sv_maxPing|SA|0
+J|V|sv_maxRate|SA|0
+J|V|sv_minPing|SA|0
+J|V|sv_minRate|SA|0
+J|V|sv_onlyVisibleClients||0
+J|V|sv_packetdelay|C|0
+J|V|sv_padPackets||0
+J|V|sv_pakNames|sR|
+J|V|sv_paks|sR|
+J|V|sv_paused|R|
+J|V|sv_privateClients|S|0
+J|V|sv_privatePassword||
+J|V|sv_punkbuster|A|0
+J|V|sv_pure|s|0
+J|V|sv_reconnectlimit||3
+J|V|sv_referencedPakNames|sR|
+J|V|sv_referencedPaks|sR|
+J|V|sv_running|R|
+J|V|sv_serverid|sR|
+J|V|sv_showAverageBPS||0
+J|V|sv_showloss||0
+J|V|sv_timeout||240
+J|V|sv_voip|L|1
+J|V|sv_voipProtocol|sR|
+J|V|sv_zombietime||2
+J|V|svg_healthstring|A|Salud
+J|V|svg_timestring|A|Tempo
+J|V|timedemo|C|0
+J|V|timegraph|C|0
+J|V|timelimit|SA|8
+J|V|timescale|sC|1
+J|V|ui_actualNetGametype|A|5
+J|V|ui_bigFont|A|0.4
+J|V|ui_browserGameType|A|0
+J|V|ui_browserMaster|A|0
+J|V|ui_browserShowAntilag|A|0
+J|V|ui_browserShowEmpty|A|1
+J|V|ui_browserShowFriendlyFire|A|0
+J|V|ui_browserShowFull|A|1
+J|V|ui_browserShowMaxlives|A|1
+J|V|ui_browserShowPunkBuster|A|0
+J|V|ui_browserShowTourney|A|1
+J|V|ui_browserSortKey|A|
+J|V|ui_cdkeychecked|R|
+J|V|ui_class||Soldier
+J|V|ui_cmd||
+J|V|ui_ctf_capturelimit|A|8
+J|V|ui_ctf_friendly|A|0
+J|V|ui_ctf_timelimit|A|30
+J|V|ui_currentMap|A|0
+J|V|ui_currentNetMap|A|0
+J|V|ui_dedicated|A|0
+J|V|ui_ffa_fraglimit|A|20
+J|V|ui_ffa_timelimit|A|0
+J|V|ui_gametype|A|3
+J|V|ui_glCustom|A|4
+J|V|ui_isSpectator||1
+J|V|ui_joinGametype|A|0
+J|V|ui_limboMode||1
+J|V|ui_limboObjective||1
+J|V|ui_limboOptions||0
+J|V|ui_limboPrevOptions||0
+J|V|ui_mapIndex|A|0
+J|V|ui_master|A|0
+J|V|ui_menuFiles|A|ui_mp/menus.txt
+J|V|ui_mousePitch||0
+J|V|ui_Name||
+J|V|ui_netGametype|A|0
+J|V|ui_netSource|A|1
+J|V|ui_notebookCurrentPage|R|
+J|V|ui_objective||Las fuerzas aliadas están intentando robar documentos bélicos de alto secreto de unas instalaciones del Eje en la playa
+J|V|ui_prevClass||-1
+J|V|ui_prevTeam||-1
+J|V|ui_prevWeapon||-1
+J|V|ui_Q3Model||1
+J|V|ui_serverStatusTimeOut|A|7000
+J|V|ui_singlePlayerActive||0
+J|V|ui_smallFont|A|0.25
+J|V|ui_spSelection|R|
+J|V|ui_team||Axis
+J|V|ui_team_fraglimit|A|0
+J|V|ui_team_friendly|A|1
+J|V|ui_team_timelimit|A|20
+J|V|ui_teamArenaFirstRun|A|1
+J|V|ui_tourney_fraglimit|A|0
+J|V|ui_tourney_timelimit|A|15
+J|V|ui_userAlliedRespawnTime||0
+J|V|ui_userAxisRespawnTime||0
+J|V|ui_userTimeLimit||0
+J|V|ui_weapon||MP 40
+J|V|username||
+J|V|version|SR|
+J|V|vid_xpos|A|3
+J|V|vid_ypos|A|22
+J|V|vm_cgame|A|0
+J|V|vm_game|A|0
+J|V|vm_minQvmHunkMegs|A|2
+J|V|vm_ui|A|0

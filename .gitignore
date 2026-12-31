@@ -1,0 +1,14 @@
+# Compilación
+bin/
+obj/
+instalador/salida/
+*.exe
+__pycache__/
+pruebas/resultado.txt
+
+# Datos de quien usa el panel: llevan contraseñas
+perfiles.json*
+errores.log
+respaldo_configuracion_*.cfg
+servidor_mp/
+biblioteca/

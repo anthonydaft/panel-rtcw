@@ -101,7 +101,7 @@ public sealed class Radar : FrameworkElement
     }
     Color ColorDe(Punto p) => !p.Vivo ? gris : p.Equipo == 1 ? rojo : p.Persona && p.Clase < 0 ? verde : azul;
     public Brush Tinta(Punto p) => tintas[ColorDe(p)].Punto;
-    bool Se_ve(Punto p) => p.Equipo is 1 or 2 && (Otros || p.Persona) && (p.Vivo || p.Persona);
+    bool Se_ve(Punto p) => p.Equipo is 1 or 2 && (Otros || p.Persona);
 
     protected override void OnRender(DrawingContext d)
     {
@@ -132,7 +132,7 @@ public sealed class Radar : FrameworkElement
             {
             if ((en - raton).Length < mejor) { mejor = (en - raton).Length; cerca = (p, en); }
             var t = tintas[ColorDe(p)]; double r = p.Persona ? 5.5 : 3.8;
-            if (!p.Vivo) { d.DrawLine(cruz, en + new Vector(-4, -4), en + new Vector(4, 4)); d.DrawLine(cruz, en + new Vector(4, -4), en + new Vector(-4, 4)); return; }
+            if (!p.Vivo) { double q = p.Persona ? 4 : 3; d.DrawLine(cruz, en + new Vector(-q, -q), en + new Vector(q, q)); d.DrawLine(cruz, en + new Vector(q, -q), en + new Vector(-q, q)); return; }
             d.DrawEllipse(t.Halo, null, en, r * (p.Persona ? 3.6 : 2.6), r * (p.Persona ? 3.6 : 2.6));
             // Hacia dónde mira.
             var a = giro * Math.PI / 180; Vector v = new(Math.Cos(a), -Math.Sin(a)), o = new(-v.Y, v.X); var g = new StreamGeometry();
@@ -144,7 +144,7 @@ public sealed class Radar : FrameworkElement
         if (cerca is { } q && !(Nombres && q.P.Persona && q.P.Clase < 0)) Letrero(d, Ficha(q.P), q.En);
     }
     public Edicion Ed = Edicion.Coop;
-    string Ficha(Punto p) => string.Join("  ·  ", new[] { p.Nombre != "" ? p.Nombre : p.Equipo == 1 ? "Enemigo" : "Aliado", EnVivo.Clase(p, Ed), p.Vivo ? $"salud {p.Salud}" : "" }.Where(x => x != ""));
+    string Ficha(Punto p) => string.Join("  ·  ", new[] { p.Nombre != "" ? p.Nombre : p.Equipo == 1 ? "Enemigo" : "Aliado", EnVivo.Clase(p, Ed), p.Vivo ? $"salud {p.Salud}" : "caído" }.Where(x => x != ""));
 
     void Letrero(DrawingContext d, string t, Point en)
     {

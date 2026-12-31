@@ -347,7 +347,7 @@ public partial class Ventana : Window
         if (!File.Exists(exe)) { Avisar($"No encuentro {Path.GetFileName(exe)}. Revisa Ajustes."); return; }
         if (servidor.Estado != Estado.Encendido) { Avisar("Primero inicia el servidor."); return; }
         if (Juego.Abierto) { Avisar("El juego ya está abierto. Ciérralo o usa el comando reconnect."); return; }
-        try { PrepararJuego(); }
+        try { PrepararJuego(); Juego.OlvidarCierre(); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Avisar(Rutas.Explicar(ex)); return; }
         var psi = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = carpeta };
         void Set(string k, string v) { psi.ArgumentList.Add("+set"); psi.ArgumentList.Add(k); psi.ArgumentList.Add(v); }
@@ -356,7 +356,8 @@ public partial class Ventana : Window
         if (servidor.Mod != "") Set("fs_game", servidor.Mod);
         if (servidor.Biblioteca != "") Set("fs_basepath", Servidor.Ruta(servidor.Biblioteca, carpeta));
         if (!clasico) Set("logfile", "2");
-        if (Juego.Prueba != null) { Set("fs_homepath", Juego.Prueba); Set("r_fullscreen", "0"); Set("r_mode", "3"); Set("s_initsound", "0"); Set("in_nograb", "1"); }
+        if (Juego.Prueba != null) { Set("fs_homepath", Juego.Prueba); Set("r_fullscreen", "0"); Set("r_mode", "3"); Set("s_volume", "0"); Set("s_musicvolume", "0"); Set("in_nograb", "1"); }
+        if (!clasico && Juego.Sonido(Ed) is { } son) Set("s_alDriver", son);
         if (perfil.Valor("g_password") is { Length: > 0 } clave) Set("password", Perfil.Limpiar(clave));
         var red = Catalogo.RedCliente.First(r => r.Id == perfil.RedCliente).Args;
         for (int i = 0; i < red.Length; i += 2) Set(red[i], red[i + 1]);
@@ -364,8 +365,22 @@ public partial class Ventana : Window
         foreach (var (k, v) in datos.AjustesDe(Ed).Where(x => Ed.Entradas.Any(e => !e.Servidor && e.Reinicia && e.Nombre.Equals(x.Key, StringComparison.OrdinalIgnoreCase))).Take(18)) Set(k, Perfil.Limpiar(v));
         if (!clasico) { psi.ArgumentList.Add("+exec"); psi.ArgumentList.Add(Juego.Config); }
         psi.ArgumentList.Add("+connect"); psi.ArgumentList.Add("127.0.0.1:" + servidor.Puerto);
-        try { Process.Start(psi); Escribir("Abriendo el juego y entrando a tu servidor..." + (Ed.EsEt ? " Elige equipo y cierra esa pantalla: hasta entonces el juego no recibe órdenes del panel." : ""), "Acento"); }
+        try { if (Process.Start(psi) is { } pj) VigilarJuego(pj, yo); Escribir("Abriendo el juego y entrando a tu servidor..." + (Ed.EsEt ? " Elige equipo y cierra esa pantalla: hasta entonces el juego no recibe órdenes del panel." : ""), "Acento"); }
         catch (Win32Exception ex) { Avisar(ex.Message); }
+    }
+
+    /// <summary>Si el juego se cierra solo al abrirse, se dice: antes parecía que el botón no hacía nada.</summary>
+    async void VigilarJuego(Process p, Puesto x)
+    {
+        using (p)
+        {
+            using var t = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            try { await p.WaitForExitAsync(t.Token); } catch (OperationCanceledException) { return; }
+            if (p.ExitCode == 0 || cerrando) return;
+            var log = (Directory.Exists(Juego.Documentos) ? Directory.GetFiles(Juego.Documentos, x.Perfil.Ed.Registro, SearchOption.AllDirectories) : []).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
+            Escribir($"El juego se cerró solo al abrirse (código {p.ExitCode:X}). Vuelve a pulsar \"Entrar a jugar\"; si se repite, su registro dice en qué paso se quedó" + (log == null ? "." : ": " + log), "Rojo", x);
+            Avisar("El juego se cerró solo al abrirse. Los detalles están en la terminal.");
+        }
     }
 
     // ---------- terminal ----------

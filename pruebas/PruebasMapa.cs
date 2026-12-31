@@ -56,7 +56,9 @@ static class PruebasMapa
             e.S.Mirar(true); for (int i = 0; i < 120 && !(EnVivo.LeerArchivo(e.S.ArchivoMapa)?.Puntos.Count(x => x.Vivo) >= 6); i++) await Task.Delay(500); e.S.Mirar(false);
             await Comun(ok, e.S, 6);
             ok("el guion no da errores", !e.Desde(0).Any(x => x.Contains("Lua API", StringComparison.Ordinal) && (x.Contains("error") || x.Contains("can not"))), string.Join(" | ", e.Desde(0).Where(x => x.Contains("Lua API")).Take(4)));
-            ok("los giros cambian y no son todos iguales", EnVivo.LeerArchivo(e.S.ArchivoMapa)?.Puntos.Select(x => x.Giro).Distinct().Count() > 3, null);
+            var giros = new HashSet<int>(); for (int i = 0; i < 40; i++) { foreach (var x in EnVivo.LeerArchivo(e.S.ArchivoMapa)?.Puntos ?? []) giros.Add(x.Giro); await Task.Delay(200); }
+            ok("los bots giran", giros.Count > 12, giros.Count.ToString());
+            await Reaparecen(ok, e.S);
             await e.S.CambiarMapaEnVivo(p.Ed.Mapas.First(m => m.Id == "mp_ice"), p); for (int i = 0; i < 60 && EnVivo.LeerArchivo(e.S.ArchivoMapa)?.Mapa != "mp_ice"; i++) await Task.Delay(200);
             ok("tras cambiar de mapa sigue solo", EnVivo.LeerArchivo(e.S.ArchivoMapa)?.Mapa == "mp_ice", null); await e.S.Detener();
 
@@ -66,9 +68,12 @@ static class PruebasMapa
             ok("el archivo del juego sigue intacto", Daga.Huella(Path.Combine(e.Falso, "Main", "qagame_mp_x86.dll")) != Daga.Huella(Path.Combine(e.Raiz, "datos", "Main", "qagame_mp_x86.dll")), null);
             if (Juego.Prueba == null) { ok("carpeta de prueba", false, "define PANELCOOP_PRUEBA"); return; }
             Directory.CreateDirectory(Juego.Prueba); Juego.Ed = Edicion.Mp;
+            // Como en un PC donde ya se jugó: configuración de una versión de 64 bits y la marca de un cierre brusco.
+            Directory.CreateDirectory(Path.Combine(Juego.Prueba, "main")); File.WriteAllText(Path.Combine(Juego.Prueba, "main", "wolfconfig_mp.cfg"), "seta s_alDriver \"OpenAL64.dll\"\nseta s_useOpenAL \"1\"\n"); File.WriteAllText(Path.Combine(Juego.Prueba, "main", "iowolfmp.pid"), "4242");
+            Juego.OlvidarCierre(); ok("olvida la marca de un cierre brusco", !File.Exists(Path.Combine(Juego.Prueba, "main", "iowolfmp.pid")), null);
             File.WriteAllText(Path.Combine(e.Falso, "Main", Juego.Config), new Datos().CfgJuego(new Perfil { Edicion = "mp" })); File.WriteAllText(Path.Combine(e.Falso, "Main", Juego.Orden), "");
             var psi = new ProcessStartInfo(Path.Combine(e.Falso, Edicion.Mp.ExeCliente)) { UseShellExecute = true, WorkingDirectory = e.Falso };
-            foreach (var a in new[] { "fs_steampath", e.Rtcw, "fs_homepath", Juego.Prueba, "logfile", "2", "r_fullscreen", "0", "r_mode", "3", "s_initsound", "0", "in_nograb", "1", "com_maxfps", "30", "name", "Probador" }.Chunk(2)) foreach (var x in new[] { "+set", a[0], a[1] }) psi.ArgumentList.Add(x);
+            foreach (var a in new[] { "fs_steampath", e.Rtcw, "fs_homepath", Juego.Prueba, "logfile", "2", "r_fullscreen", "0", "r_mode", "3", "s_volume", "0", "s_musicvolume", "0", "in_nograb", "1", "com_maxfps", "30", "name", "Probador", "s_alDriver", Juego.Sonido(Juego.Ed)! }.Chunk(2)) foreach (var x in new[] { "+set", a[0], a[1] }) psi.ArgumentList.Add(x);
             foreach (var x in new[] { "+exec", Juego.Config, "+connect", "127.0.0.1:27989" }) psi.ArgumentList.Add(x);
             using var c = Process.Start(psi)!;
             try
@@ -82,9 +87,12 @@ static class PruebasMapa
                 ok("se ve cómo camina y gira", antes != null && luego != null && Math.Abs(luego.X - antes.X) + Math.Abs(luego.Y - antes.Y) > 40 && luego.Giro != antes.Giro, $"{antes?.X},{antes?.Y} {antes?.Giro}° → {luego?.X},{luego?.Y} {luego?.Giro}°");
                 var dice = string.Join("\n", await Juego.Enviar(e.Falso, ["viewpos"], 600) ?? []); var v = System.Text.RegularExpressions.Regex.Match(dice, @"\((-?\d+) (-?\d+) (-?\d+)\) : (-?\d+)"); luego = Yo();
                 ok("coincide con lo que dice el propio juego", v.Success && luego != null && Math.Abs(int.Parse(v.Groups[1].Value) - luego.X) < 12 && Math.Abs(int.Parse(v.Groups[2].Value) - luego.Y) < 12, $"juego {v.Value}; panel {luego?.X} {luego?.Y} {luego?.Z}: {dice[..Math.Min(80, dice.Length)]}");
-                await Juego.Enviar(e.Falso, ["kill"]); await Task.Delay(500); ok("al caer deja de contar como vivo", Yo() is { Vivo: false }, Yo()?.ToString());
+                // La oleada puede llegar enseguida: se mira todo el proceso, no un solo instante.
+                var antesDe = Yo(); bool cayo = false; var orden = Juego.Enviar(e.Falso, ["kill"]); for (int i = 0; i < 120 && !(cayo && Yo() is { Vivo: true }); i++) { cayo |= Yo() is { Vivo: false }; await Task.Delay(100); } await orden;
+                ok("al caer deja de contar como vivo, y luego reaparece", cayo && Yo() is { Vivo: true }, $"cayó: {cayo}; {antesDe?.X},{antesDe?.Y} → {Yo()?.X},{Yo()?.Y}");
             }
             finally { if (!c.HasExited) { c.CloseMainWindow(); if (!c.WaitForExit(6000)) c.Kill(); } }
+            ok("al cerrarlo bien, no parece un fallo", c.ExitCode == 0, c.ExitCode.ToString("X"));
             await e.S.Detener(); p.Valores[EnVivo.Opcion] = "0"; n = e.Desde(0).Count; await e.Iniciar(p, "mp_beach");
             ok("apagado, usa la lógica del juego", !e.S.ConMapa && !File.Exists(Path.Combine(e.Raiz, "datos", "Main", "qagame_mp_x86.dll")) && e.Desde(n).Any(x => x.Contains("Loading DLL") && x.Contains("juego")), string.Join(" | ", e.Desde(n).Where(x => x.Contains("Loading DLL"))));
         }
@@ -99,7 +107,7 @@ static class PruebasMapa
             Directory.CreateDirectory(Juego.Prueba); Juego.Ed = Edicion.Coop;
             File.WriteAllText(Path.Combine(e.Falso, "coopmain", Juego.Config), new Datos().CfgJuego(new Perfil())); File.WriteAllText(Path.Combine(e.Falso, "coopmain", Juego.Orden), "");
             var psi = new ProcessStartInfo(Path.Combine(e.Falso, Edicion.Coop.ExeCliente)) { UseShellExecute = true, WorkingDirectory = e.Falso };
-            foreach (var a in new[] { "fs_steampath", e.Rtcw, "fs_homepath", Juego.Prueba, "logfile", "2", "r_fullscreen", "0", "r_mode", "3", "s_initsound", "0", "in_nograb", "1", "com_maxfps", "30", "name", "Probador" }.Chunk(2)) foreach (var x in new[] { "+set", a[0], a[1] }) psi.ArgumentList.Add(x);
+            foreach (var a in new[] { "fs_steampath", e.Rtcw, "fs_homepath", Juego.Prueba, "logfile", "2", "r_fullscreen", "0", "r_mode", "3", "s_volume", "0", "s_musicvolume", "0", "in_nograb", "1", "com_maxfps", "30", "name", "Probador", "s_alDriver", Juego.Sonido(Juego.Ed)! }.Chunk(2)) foreach (var x in new[] { "+set", a[0], a[1] }) psi.ArgumentList.Add(x);
             foreach (var x in new[] { "+exec", Juego.Config, "+connect", "127.0.0.1:27987" }) psi.ArgumentList.Add(x);
             using var c = Process.Start(psi)!;
             try
@@ -122,16 +130,36 @@ static class PruebasMapa
         {
             var h = Casa(); Console.WriteLine("\nMapa en vivo: ET: Legacy"); var raiz = Path.Combine(Path.GetTempPath(), "PanelMapaEt"); if (Directory.Exists(raiz)) Directory.Delete(raiz, true);
             using var s = new Servidor { CarpetaDatos = raiz }; var l = new List<string>(); s.Linea += x => { lock (l) l.Add(x); };
-            var p = new Perfil { Edicion = "et", Mapa = "oasis" }; p.Normalizar(); foreach (var (k, v) in new[] { ("net_port", "27988"), (Territorio.Web, "0"), (Multijugador.Bots, "1"), (Multijugador.MaxBots, "8"), ("dedicated", "1") }) p.Valores[k] = v;
+            var p = new Perfil { Edicion = "et", Mapa = "oasis" }; p.Normalizar(); foreach (var (k, v) in new[] { ("net_port", "27988"), (Territorio.Web, "0"), (Multijugador.Bots, "1"), (Multijugador.MaxBots, "8"), ("dedicated", "1"), ("g_userAxisRespawnTime", "5"), ("g_userAlliedRespawnTime", "5") }) p.Valores[k] = v;
             await s.Iniciar(h.Etl, h.Et, p, p.Ed.Mapas[0]); ok("el servidor puede dar posiciones", s.ConMapa && s.Estado == Estado.Encendido, null);
             for (int i = 0; i < 60 && s.Jugadores.Count < 6; i++) await Task.Delay(500);
             await Comun(ok, s, 6);
             ok("el guion no da errores", !l.Any(x => x.Contains("lua", StringComparison.OrdinalIgnoreCase) && x.Contains("error", StringComparison.OrdinalIgnoreCase)), string.Join(" | ", l.Where(x => x.Contains("lua", StringComparison.OrdinalIgnoreCase)).Take(4)));
+            await Reaparecen(ok, s);
             await s.CambiarMapaEnVivo(p.Ed.Mapas.First(m => m.Id == "radar"), p); for (int i = 0; i < 60 && EnVivo.LeerArchivo(s.ArchivoMapa)?.Mapa != "radar"; i++) await Task.Delay(200);
             int van = 0; for (int i = 0; i < 20; i++) { if (EnVivo.LeerArchivo(s.ArchivoMapa) is { Mapa: "radar", Puntos.Length: > 0 }) van++; await Task.Delay(150); } ok("y sin cortes", van >= 17, $"{van} de 20 lecturas");
             ok("tras cambiar de mapa sigue solo", EnVivo.LeerArchivo(s.ArchivoMapa)?.Mapa == "radar", EnVivo.LeerArchivo(s.ArchivoMapa)?.Mapa);
             await s.Detener(); s.Dispose(); await Task.Delay(500); try { Directory.Delete(raiz, true); } catch (IOException) { }
         }
+    }
+
+    /// <summary>Quien cae debe volver a verse vivo al reaparecer, y mientras tanto quedarse donde cayó.</summary>
+    static async Task Reaparecen(Action<string, bool, string?> ok, Servidor s)
+    {
+        s.Mirar(true); var caidos = new Dictionary<int, Punto>(); var vuelven = new HashSet<int>(); int saltos = 0, vistos = 0; var vivos = new List<int>(); var t = Stopwatch.StartNew();
+        while (t.Elapsed.TotalSeconds < 75 && vuelven.Count < 4)
+        {
+            if (EnVivo.LeerArchivo(s.ArchivoMapa) is { Puntos.Length: > 0 } e)
+            {
+                vivos.Add(e.Puntos.Count(p => p.Vivo));
+                foreach (var p in e.Puntos.Where(p => p.Equipo is 1 or 2))
+                    if (p.Vivo) { if (caidos.Remove(p.Num)) vuelven.Add(p.Num); }
+                    else { if (caidos.TryGetValue(p.Num, out var a)) { vistos++; if (Math.Abs(a.X - p.X) + Math.Abs(a.Y - p.Y) > 300) saltos++; } caidos[p.Num] = p; }
+            }
+            await Task.Delay(200);
+        }
+        ok("quien cae vuelve a verse vivo al reaparecer", vuelven.Count >= 4, $"{vuelven.Count} reaparecieron en {t.Elapsed.TotalSeconds:n0} s; vivos de {vivos.Min()} a {vivos.Max()}, ahora {vivos[^1]}");
+        ok("y mientras espera se queda donde cayó", saltos <= vistos / 50 + 1, $"{saltos} saltos en {vistos} lecturas");
     }
 
     static async Task Comun(Action<string, bool, string?> ok, Servidor s, int minimo)

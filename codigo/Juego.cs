@@ -32,6 +32,20 @@ public static class Juego
     static Cliente? propio;
     public static string TeclaViva => propio?.Tecla ?? Tecla;
     public static void Preparar(Edicion ed, Datos d) { Ed = ed; propio = ed.Cliente(d); }
+    /// <summary>
+    /// La biblioteca de sonido que corresponde a cada programa. Una configuración guardada por una versión de 32 o de 64 bits
+    /// distinta pide la otra, y el motor no lo soporta: se cierra al iniciar el sonido.
+    /// </summary>
+    public static string? Sonido(Edicion ed) => ed.EsMp ? "OpenAL32.dll" : ed.EsEt ? null : "OpenAL64.dll";
+
+    /// <summary>Tras un cierre brusco, el juego pregunta por el modo seguro en una ventana que queda detrás. Se llama con el juego cerrado.</summary>
+    public static void OlvidarCierre()
+    {
+        if (Ed.EsEt || !Directory.Exists(Documentos)) return;
+        foreach (var f in Directory.GetDirectories(Documentos).SelectMany(c => Directory.GetFiles(c, "iowolf*.pid")))
+            try { File.Delete(f); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
     static readonly SemaphoreSlim turno = new(1);
     /// <summary>Juego que se está manejando ahora.</summary>
     public static Edicion Ed = Edicion.Coop;

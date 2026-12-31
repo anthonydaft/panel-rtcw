@@ -1,6 +1,6 @@
 ﻿# SPDX-License-Identifier: GPL-3.0-or-later
-# Crea PanelRTCW-Instalador-2.2.0.exe. Necesita el SDK de .NET 10; el instalador se compila con el csc.exe de Windows.
-$ErrorActionPreference='Stop'; $raiz=Split-Path $PSScriptRoot; $v='2.2.0'; $t=Join-Path $env:TEMP 'PanelRTCW-crear'
+# Crea PanelRTCW-Instalador-2.2.1.exe. Necesita el SDK de .NET 10; el instalador se compila con el csc.exe de Windows.
+$ErrorActionPreference='Stop'; $raiz=Split-Path $PSScriptRoot; $v='2.2.1'; $t=Join-Path $env:TEMP 'PanelRTCW-crear'
 if(Test-Path $t){Remove-Item $t -Recurse -Force}; $carga=New-Item -ItemType Directory "$t\carga"
 '1/4 Compilando el panel con .NET incluido...'
 dotnet publish "$raiz\codigo\PanelCoop.csproj" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o "$t\pub" -v q --nologo; if($LASTEXITCODE){throw 'No se pudo compilar el panel.'}

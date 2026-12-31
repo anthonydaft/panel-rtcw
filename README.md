@@ -1,4 +1,4 @@
-# Panel RTCW 2.2.0
+# Panel RTCW 2.2.1
 
 Panel de administración en español para servidores de **RealRTCW Coop**, del **multijugador de Return to Castle Wolfenstein** y de **Wolfenstein: Enemy Territory**: opciones, mapas, trucos, contraseñas, bots, terminal y contenido descargado, todo con botones.
 
@@ -9,11 +9,11 @@ Panel de administración en español para servidores de **RealRTCW Coop**, del *
 ![Página de bots del panel](imagenes/bots.png)
 
 ## Instalar
-Descarga `PanelRTCW-Instalador-2.2.0.exe` desde la sección [Releases](../../releases/latest) y ábrelo. No pide permisos de administrador y el instalador no descarga nada. Se quita desde *Configuración > Aplicaciones*.
+Descarga `PanelRTCW-Instalador-2.2.1.exe` desde la sección [Releases](../../releases/latest) y ábrelo. No pide permisos de administrador y el instalador no descarga nada. Se quita desde *Configuración > Aplicaciones*.
 
 El archivo no tiene firma digital, así que Windows puede avisar de "editor desconocido": pulsa **Más información > Ejecutar de todas formas**. Puedes comprobar que es el original comparando su SHA-256 con el de la página de la versión.
 
-Instalación sin ventanas: `PanelRTCW-Instalador-2.2.0.exe /silencioso /carpeta="C:\Ruta" /sinescritorio`
+Instalación sin ventanas: `PanelRTCW-Instalador-2.2.1.exe /silencioso /carpeta="C:\Ruta" /sinescritorio`
 
 ## Qué hace
 - Enciende, detiene y reinicia el servidor, con la terminal integrada y comandos en tiempo real.

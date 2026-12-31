@@ -348,7 +348,7 @@ async Task ConJuego(string falso, string raiz, string rtcw, Servidor s, Func<str
     File.WriteAllText(Path.Combine(falso, ed.Principal, Juego.Config), d.CfgJuego(new Perfil { Edicion = ed.Id }), Encoding.ASCII);
     File.WriteAllText(Path.Combine(falso, ed.Principal, Juego.Orden), "");
     var psi = new ProcessStartInfo(Path.Combine(falso, ed.ExeCliente)) { UseShellExecute = true, WorkingDirectory = falso };
-    foreach (var a in new[] { "fs_steampath", rtcw, "fs_homepath", datosJuego, "logfile", "2", "r_fullscreen", "0", "r_mode", "3", "s_initsound", "0", "in_nograb", "1", "com_maxfps", "30", "password", "Clave 1_x-!", "name", "Probador" }.Chunk(2)) { psi.ArgumentList.Add("+set"); psi.ArgumentList.Add(a[0]); psi.ArgumentList.Add(a[1]); }
+    foreach (var a in new[] { "fs_steampath", rtcw, "fs_homepath", datosJuego, "logfile", "2", "r_fullscreen", "0", "r_mode", "3", "s_volume", "0", "s_musicvolume", "0", "in_nograb", "1", "com_maxfps", "30", "password", "Clave 1_x-!", "name", "Probador", "s_alDriver", Juego.Sonido(ed)! }.Chunk(2)) { psi.ArgumentList.Add("+set"); psi.ArgumentList.Add(a[0]); psi.ArgumentList.Add(a[1]); }
     if (s.Mod != "") foreach (var a in new[] { "+set", "fs_game", s.Mod }) psi.ArgumentList.Add(a);
     foreach (var a in new[] { "+exec", Juego.Config, "+connect", "127.0.0.1:27983" }) psi.ArgumentList.Add(a);
     using var c = Process.Start(psi)!;

@@ -107,7 +107,7 @@ public partial class Ventana
         foreach (var p in v)
         {
             var b = Boton(p.Num == r.Sigue ? "Dejar de seguir" : "Seguir", () => { r.Seguir(p.Num == r.Sigue ? null : p.Num); vivosPintados = ""; Desplaza.ScrollToTop(); }); b.IsEnabled = p.Vivo; b.Margin = new(0);
-            var f = Fila(p.Nombre, string.Join("  ·  ", new[] { p.Persona ? "" : "Bot", p.Equipo switch { 1 => "Eje", 2 when Ed.PorRcon => "Aliados", 3 => "Mirando", 0 => "Sin equipo", _ => "" }, EnVivo.Clase(p, Ed), p.Equipo is 1 or 2 ? p.Vivo ? $"salud {p.Salud}" : "caído" : "" }.Where(x => x != "")), b);
+            var f = Fila(p.Nombre, string.Join("  ·  ", new[] { p.Persona ? "" : "Bot", p.Equipo switch { 1 => "Eje", 2 when Ed.PorRcon => "Aliados", 3 => "Mirando", 0 => "Sin equipo", _ => "" }, EnVivo.Clase(p, Ed), p.Equipo is 1 or 2 ? p.Vivo ? $"salud {p.Salud}" : Ed.PorRcon ? "caído, espera para reaparecer" : "caído" : "" }.Where(x => x != "")), b);
             AutomationProperties.SetName(b, $"{b.Content}: {p.Nombre}"); listaVivos.Children.Add(f);
         }
     }

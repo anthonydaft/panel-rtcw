@@ -24,11 +24,14 @@ function et_RunFrame(ahora)
 			local salud = math.max(0, numero(i, "health"))
 			if rtcw then
 				a = et.gentity_get(i, "s.apos").trBase
-				if numero(i, "sess.spectatorState") ~= 0 then salud = 0 end   -- esperando la próxima oleada
+				-- Quien acaba de entrar espera la oleada con salud pero como cuerpo caído (CONTENTS_CORPSE). No sirve
+				-- "sess.spectatorState": el juego lo cambia al morir y no lo repone al reaparecer.
+				if numero(i, "r.contents") == 67108864 then salud = 0 end
 			else
 				a = et.gentity_get(i, "ps.viewangles")
 				if bit(numero(i, "ps.pm_flags"), 16384) then salud = 0 end   -- eligiendo equipo o esperando
 			end
+			if salud == 0 then o = et.gentity_get(i, "r.currentOrigin") or o end   -- donde cayó, no donde mira mientras espera
 			local bot = bit(numero(i, "r.svFlags"), 8)
 			t[#t + 1] = string.format("%s %d %d %d %d %d %d %d %d %s", bot and "B" or "J", i, numero(i, "sess.sessionTeam"), salud,
 				math.floor(a[2]), math.floor(o[1]), math.floor(o[2]), math.floor(o[3]), numero(i, "sess.playerType"), et.gentity_get(i, "pers.netname"))

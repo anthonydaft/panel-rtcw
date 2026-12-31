@@ -9,7 +9,7 @@ namespace PanelCoop;
 /// <summary>Dónde vive cada cosa. El panel funciona instalado o suelto en una carpeta.</summary>
 public static class Rutas
 {
-    public const string Version = "2.2.0";
+    public const string Version = "2.2.1";
     public static readonly string Programa = AppContext.BaseDirectory;
     /// <summary>El instalador deja esta marca; sin ella el panel guarda todo a su lado (modo portátil).</summary>
     public static readonly bool Instalado = File.Exists(Path.Combine(Programa, "instalado.txt"));

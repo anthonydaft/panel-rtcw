@@ -2643,6 +2643,7 @@ static void PanelMap( void ) {
 	static int next;
 	char map[MAX_QPATH];
 	int i, len, team, health;
+	float *org;
 	gentity_t *ent;
 	fileHandle_t f;
 
@@ -2665,8 +2666,9 @@ static void PanelMap( void ) {
 		team = ent->client->sess.sessionTeam;
 		// waiting for the next reinforcement wave counts as down
 		health = ent->health > 0 && !( ent->client->ps.pm_flags & PMF_LIMBO ) ? ent->health : 0;
+		org = health ? ent->client->ps.origin : ent->r.currentOrigin;    // where it fell, not whom it watches meanwhile
 		Com_sprintf( buf + len, sizeof( buf ) - len - 8, "J %i %i %i %i %i %i %i %i %s\n", i, team, health,
-					 (int)ent->client->ps.viewangles[YAW], (int)ent->client->ps.origin[0], (int)ent->client->ps.origin[1], (int)ent->client->ps.origin[2],
+					 (int)ent->client->ps.viewangles[YAW], (int)org[0], (int)org[1], (int)org[2],
 					 ent->client->sess.playerType, ent->client->pers.netname );
 		len += strlen( buf + len );
 	}

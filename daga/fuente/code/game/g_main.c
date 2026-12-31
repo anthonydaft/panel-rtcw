@@ -2928,6 +2928,7 @@ static void PanelMap( void ) {
 	static int next;
 	char map[MAX_QPATH];
 	int i, len, team, health;
+	float *org;
 	gentity_t *ent;
 	fileHandle_t f;
 
@@ -2961,8 +2962,9 @@ static void PanelMap( void ) {
 				health = 0;
 			}
 		}
+		org = health ? ent->client->ps.origin : ent->r.currentOrigin;    // where it fell, not whom it watches meanwhile
 		Com_sprintf( buf + len, sizeof( buf ) - len - 8, "%c %i %i %i %i %i %i %i %i %s\n", ai ? 'E' : 'J', i, team, health,
-					 (int)ent->client->ps.viewangles[YAW], (int)ent->client->ps.origin[0], (int)ent->client->ps.origin[1], (int)ent->client->ps.origin[2], -1,
+					 (int)ent->client->ps.viewangles[YAW], (int)org[0], (int)org[1], (int)org[2], -1,
 					 ai ? ( ent->aiName ? ent->aiName : "" ) : ent->client->pers.netname );
 		len += strlen( buf + len );
 	}

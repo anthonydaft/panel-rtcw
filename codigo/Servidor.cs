@@ -45,6 +45,8 @@ public sealed class Servidor : IDisposable
     string raiz = "";
     /// <summary>Carpeta con los enlaces a contenido externo que usa la partida actual; vacía si no hace falta.</summary>
     public string Biblioteca { get; private set; } = "";
+    /// <summary>El servidor encendido usa el lanzamiento de RealRTCW.</summary>
+    public bool ConDaga { get; private set; }
     public static string CarpetaBiblioteca = Path.Combine(Rutas.Datos, "biblioteca");
     readonly IntPtr trabajo = CrearTrabajo();
     static readonly Lock consola = new();
@@ -68,6 +70,19 @@ public sealed class Servidor : IDisposable
             if (raiz != "" && mapa.Mod != "") Contenido.Enlazar(Path.Combine(datos, mapa.Mod), "*", Path.Combine(raiz, mapa.Mod));
         }
         else if (raiz != "") datos = Biblioteca = Contenido.Unir(CarpetaBiblioteca, carpeta, mapa);
+        string mio = Path.Combine(carpeta, Ed.Principal), suyo = "";
+        // Si un mapa o un mod trae su propia lógica, manda la suya.
+        bool propia = mod != "" && File.Exists(Path.Combine(raiz == "" ? carpeta : raiz, mod, Daga.Dll));
+        if (ConDaga = p.ConDaga && !propia && Daga.Compatible(raiz == "" ? mio : Path.Combine(datos, Ed.Principal)))
+        {
+            if (raiz == "")
+            {
+                datos = Daga.Carpeta(CarpetaBiblioteca); suyo = Path.Combine(datos, Ed.Principal);
+                Contenido.Enlazar(suyo, "*", mio); Daga.Traer(mio, suyo);
+                if (mod != "") Contenido.Enlazar(Path.Combine(datos, mod), "*", Path.Combine(carpeta, mod));
+            }
+            Daga.Poner(Path.Combine(datos, Ed.Principal));
+        }
         Directory.CreateDirectory(Path.Combine(datos, Ed.Principal));
         var cfg = p.GenerarCfg();
         if (Ed.PorRcon)
@@ -110,6 +125,7 @@ public sealed class Servidor : IDisposable
             await pr.WaitForExitAsync();
             await Task.Delay(300);        // deja leer las últimas líneas del registro
             int codigo = pr.ExitCode;
+            if (suyo != "") try { Daga.Igualar(mio, suyo); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
             if (proc != pr) return;
             cts?.Cancel(); PidActual = 0; Jugadores = [];
             // En este orden: quien espera a que termine este proceso debe encontrar ya el estado apagado.

@@ -9,12 +9,13 @@
     <SatelliteResourceLanguages>es</SatelliteResourceLanguages>
     <RootNamespace>PanelCoop</RootNamespace>
     <AssemblyName>PanelRTCW</AssemblyName>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
     <Product>Panel RTCW</Product>
     <AssemblyTitle>Panel RTCW</AssemblyTitle>
     <Company>Anthonydaft</Company>
     <Copyright>Copyright (C) 2026 Anthonydaft. GPL-3.0-or-later</Copyright>
   </PropertyGroup>
   <ItemGroup><Resource Include="arte/*.jpg" /></ItemGroup>
+  <ItemGroup><EmbeddedResource Include="../daga/qagame_daga.dll" LogicalName="qagame_daga.dll" /></ItemGroup>
   <ItemGroup><EmbeddedResource Include="comandos.txt;comandos_mp.txt" LogicalName="%(Filename)%(Extension)" /></ItemGroup>
 </Project>

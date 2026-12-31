@@ -36,7 +36,8 @@ public static class Catalogo
         new("g_spawnpoints", "Dónde reaparecen los jugadores", "", L, "0", M, "Reglas", [("0","Autoguardado"),("1","Punto manual"),("2","Banderas")]),
         new("g_maxspawnpoints", "Puntos manuales por mapa", "0 = sin límite. Solo con puntos manuales.", N, "0", M, "Reglas"),
         new("g_spawnInvul", "Segundos invulnerable al reaparecer", "", N, "5", V, "Reglas"),
-        new("g_throwKnives", "Lanzar cuchillos", "Con el cuchillo en la mano. Con \"Uno\", lo lanzas y tienes que recogerlo.", L, "0", V, "Reglas", [("0","No"),("1","Uno"),("-1","Sin límite")]),
+        new("g_throwKnives", "Lanzar cuchillos", "Cuántos lleva cada jugador al aparecer. Se pueden recoger del suelo.", L, "0", V, "Reglas", [("0","No"),("1","1"),("5","5"),("10","10"),("-1","Sin límite")]),
+        new(Daga.Opcion, "Lanzarlos como en RealRTCW", "Con el disparo alterno: sale recto, girando como una daga, y mata de uno a la tropa normal. Apagado: el del coop, más lento y débil.", I, "1", S, "Reglas"),
         new("g_shove", "Empujar compañeros", "", I, "0", V, "Reglas"),
         new("g_doWarmup", "Calentamiento antes de empezar", "", I, "0", V, "Reglas"),
         new("g_allowVote", "Permitir votaciones", "", I, "1", V, "Reglas"),
@@ -137,7 +138,7 @@ public static class Catalogo
     [
         ("god", "Modo dios", "F1"), ("noclip", "Atravesar paredes", "F2"), ("notarget", "Invisible para enemigos", "F3"),
         ("give all", "Todas las armas y munición", "F6"), ("give health", "Curarse", "F7"), ("give ammo", "Solo munición", "F8"),
-        (DarCuchillos, "50 cuchillos", "K"),
+        (DarCuchillos, "Darme cuchillos", "K"),
     ];
 
     public static readonly (string Id, string Texto, string[] Args)[] RedCliente =

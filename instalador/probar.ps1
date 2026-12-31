@@ -14,7 +14,7 @@ Di 'pone licencia, avisos, manual y código fuente' (@('LICENSE.txt','AVISOS.txt
 Di 'accesos directos en el menú Inicio y el escritorio' ((Test-Path $menu) -and (Test-Path $esc) -and (New-Object -ComObject WScript.Shell).CreateShortcut($menu).TargetPath -eq "$dir\PanelRTCW.exe")
 Di 'aparece en Aplicaciones de Windows' ((Get-ItemProperty $reg).DisplayName -eq 'Panel RTCW' -and (Get-ItemProperty $reg).InstallLocation -eq $dir)
 Add-Type -AssemblyName System.IO.Compression.FileSystem; $z=[IO.Compression.ZipFile]::OpenRead("$dir\codigo-fuente.zip"); $n=$z.Entries.FullName; $z.Dispose()
-Di 'el código fuente está completo y sin datos personales' ((@('codigo','pruebas','instalador')|?{$x=$_;$n -match "[\\/]$x[\\/]"}).Count -eq 3 -and !($n -match 'perfiles\.json|errores\.log|\.exe$|servidor_mp|biblioteca'))
+Di 'el código fuente está completo y sin datos personales' ((@('codigo','pruebas','instalador','daga')|?{$x=$_;$n -match "[\\/]$x[\\/]"}).Count -eq 4 -and !($n -match 'perfiles\.json|errores\.log|\.exe$|servidor_mp|biblioteca'))
 if($ConApp){
  $p=Start-Process "$dir\PanelRTCW.exe" -PassThru; $t=Get-Date; while($p.MainWindowHandle -eq [IntPtr]::Zero -and ((Get-Date)-$t).TotalSeconds -lt 30){Start-Sleep -m 300;$p.Refresh()}; "abre en $([math]::Round(((Get-Date)-$t).TotalSeconds,1)) s"; Start-Sleep 3
  Di 'el panel instalado abre' ($p.MainWindowTitle -eq 'Panel RTCW') $p.MainWindowTitle

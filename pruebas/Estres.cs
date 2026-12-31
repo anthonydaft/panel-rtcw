@@ -35,6 +35,7 @@ sealed class Entorno : IDisposable
         if (ed.PorRcon)
             foreach (var f in Directory.GetFiles(Path.Combine(origen, "omni-bot"), "*", SearchOption.AllDirectories).Where(f => !f.EndsWith(".so")))
             { var a = Path.Combine(Falso, Path.GetRelativePath(origen, f)); Directory.CreateDirectory(Path.GetDirectoryName(a)!); File.Copy(f, a); }
+        Servidor.CarpetaBiblioteca = Path.Combine(Raiz, "biblioteca");
         S = new Servidor { CarpetaDatos = ed.PorRcon ? Path.Combine(Raiz, "datos") : "" };
         S.Linea += l => { lock (Lineas) Lineas.Add(l); };
         S.Caida += _ => Caidas++;
@@ -43,6 +44,7 @@ sealed class Entorno : IDisposable
     {
         var p = new Perfil { Edicion = Ed.Id, Mapa = Ed.Mapas[Ed.PorRcon ? 2 : 0].Id };
         p.Valores["net_port"] = "27981"; p.Valores[Catalogo.Trucos] = "1";
+        if (!Ed.PorRcon) p.Valores["g_throwKnives"] = "5";       // todo el esfuerzo pasa por la lógica modificada
         foreach (var (k, x) in v) p.Valores[k] = x;
         return p;
     }
@@ -282,6 +284,7 @@ static class Estres
         Console.WriteLine($"\n{ed.Nombre}: mapas {desde + 1} en adelante ({Memoria.LibreGB():n1} GB libres)");
         using var e = new Entorno(ed);
         var p = ed.PorRcon ? e.Nuevo((Multijugador.Bots, "1"), (Multijugador.MaxBots, "4")) : e.Nuevo();
+        int sinDaga = 0;
         foreach (var m in ed.Mapas.Skip(desde).Take(cuantos))
         {
             int n = e.Desde(0).Count; var t = Stopwatch.StartNew(); string? error = null;
@@ -291,6 +294,7 @@ static class Estres
                 else { await e.S.Detener(); await e.Iniciar(p, m.Id); await Task.Delay(700); }
             }
             catch (Exception x) { error = x.Message; }
+            if (!e.S.ConDaga) sinDaga++;
             var log = e.Desde(n);
             error ??= e.S.Estado != Estado.Encendido ? "estado " + e.S.Estado : e.S.Mapa != m.Id ? "cargó " + e.S.Mapa : log.FirstOrDefault(l => Regex.IsMatch(l, "signal 11|^ERROR|couldn't load maps|Can't find map|No spawn", RegexOptions.IgnoreCase));
             if (error == null && ed.PorRcon) { for (int i = 0; i < 10 && e.S.Jugadores.Count < 2; i++) await Task.Delay(500); if (e.S.Jugadores.Count < 2) error = "no entraron bots"; }
@@ -298,5 +302,6 @@ static class Estres
         }
         await e.S.Detener();
         ok("ninguna caída", e.Caidas == 0, e.Caidas.ToString());
+        if (!ed.PorRcon) { ok("todos con el lanzamiento de RealRTCW", sinDaga == 0, $"{sinDaga} sin él"); ok("el archivo del juego sigue intacto", Daga.Compatible(Path.Combine(e.Falso, "coopmain")), null); }
     }
 }

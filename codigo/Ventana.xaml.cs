@@ -217,6 +217,7 @@ public partial class Ventana : Window
         Escribir($"Iniciando {MapaElegido.Nombre} ({MapaElegido.Id})...", "Acento");
         var antes = servidor.Biblioteca + servidor.Mod;
         await servidor.Iniciar(Ed.Carpeta(datos), datos.CarpetaRtcw, perfil, MapaElegido);
+        if (perfil.ConDaga && !servidor.ConDaga) Escribir("Este mapa o tu versión del coop trae otra lógica: los cuchillos se lanzan como en el coop, con " + datos.TeclaCuchillo + ".", "Acento");
         if (antes != servidor.Biblioteca + servidor.Mod && Juego.Abierto) Escribir("Este mapa usa otro contenido: cierra tu juego y pulsa \"Entrar a jugar\" para verlo.", "Acento");
     }
     Task Reiniciar() => Ocupar(async () => { await servidor.Detener(); await Arrancar(); });
@@ -379,7 +380,12 @@ public partial class Ventana : Window
             }
             Pendiente(o.Aplica);
         }
-        if (o.Cvar is "g_throwKnives" or "g_throwableKnives" && valor != "0" && Juego.Abierto) _ = AlJuegoVa($"bind {datos.TeclaCuchillo} \"{Catalogo.Lanzar}\"");
+        if (o.Cvar is "g_throwKnives" or "g_throwableKnives" or Daga.Opcion)
+        {
+            if (servidor.Estado == Estado.Encendido && perfil.ConDaga != servidor.ConDaga) Pendiente(Aplica.ReiniciarServidor);
+            if (Juego.Abierto) PonerTeclasCuchillo();
+            if (pagina == "Reglas") Dibujar();
+        }
         PintarEstado();
     }
 
@@ -496,6 +502,12 @@ public partial class Ventana : Window
 
     static void AlCambiar(CheckBox c, Action a) { c.Checked += (_, _) => a(); c.Unchecked += (_, _) => a(); }
 
+    void PonerTeclasCuchillo()
+    {
+        var o = string.Join("; ", datos.TeclasCuchillo(perfil, Juego.Teclas().GetValueOrDefault(Daga.Boton)).Select(x => $"bind {x.Tecla} \"{x.Orden}\""));
+        if (o != "") _ = AlJuegoVa(o);
+    }
+
     Border FilaTeclaCuchillo()
     {
         var t = datos.TeclaCuchillo;
@@ -504,9 +516,12 @@ public partial class Ventana : Window
         {
             if (perfil.Teclas.ContainsValue(q) || datos.TeclasDe(Ed).ContainsKey(q)) { Avisar($"{q} ya la usas para otra cosa en el panel."); return; }
             datos.TeclaCuchillo = q; Guardar(); Dibujar();
-            if (Juego.Abierto) _ = AlJuegoVa($"bind {q} \"{Catalogo.Lanzar}\"");
+            if (Juego.Abierto) PonerTeclasCuchillo();
         });
-        var copiar = Boton("Copiar para un amigo", () => Copiar($"bind {datos.TeclaCuchillo} \"{Catalogo.Lanzar}\"")); copiar.Margin = new(8, 0, 0, 0);
+        bool daga = perfil.ConDaga;
+        var copiar = Boton("Copiar para un amigo", () => Copiar(daga ? $"bind {Daga.Boton} \"{Daga.Bind(null)}\"" : $"bind {t} \"{Catalogo.Lanzar}\"")); copiar.Margin = new(8, 0, 0, 0);
+        if (daga) return Fila("Botón derecho del ratón y otra tecla", $"Saca el cuchillo (tecla 1) y pulsa el botón derecho o {t}. Se asignan al entrar a jugar; tus amigos deben pegar una vez la orden en su consola."
+            + (otro != null && otro is not (Daga.Lanzar or Catalogo.Lanzar) ? $" Ojo: {t} ya hace \"{otro}\" en tu juego y se reemplazará." : ""), new StackPanel { Orientation = Orientation.Horizontal, Children = { b, copiar } });
         return Fila("Tecla para lanzar el cuchillo", "El juego no trae ninguna. Saca el cuchillo (tecla 1) y púlsala; con otra arma en la mano, la suelta al suelo. Cada jugador necesita la suya."
             + (otro != null && otro != Catalogo.Lanzar ? $" Ojo: {t} ya hace \"{otro}\" en tu juego y se reemplazará." : ""), new StackPanel { Orientation = Orientation.Horizontal, Children = { b, copiar } });
     }
@@ -519,7 +534,7 @@ public partial class Ventana : Window
             var fila = Fila(o.Nombre, string.Join(" ", new[] { o.Ayuda, Activo ? cuando : "" }.Where(x => x != "")), Control(o));
             fila.ToolTip = o.Cvar == Catalogo.Trucos ? $"{Ed.OrdenMapa(true)} / {Ed.OrdenMapa(false)}" : o.Cvar[0] == '@' ? null : o.Cvar;
             Pagina.Children.Add(fila);
-            if (o.Cvar is "g_throwKnives" or "g_throwableKnives") Pagina.Children.Add(FilaTeclaCuchillo());
+            if (o.Cvar is Daga.Opcion or "g_throwableKnives") Pagina.Children.Add(FilaTeclaCuchillo());
         }
     }
 

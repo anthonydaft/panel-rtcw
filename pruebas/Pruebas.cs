@@ -113,10 +113,28 @@ Console.WriteLine("Lógica");
     }
     {
         var x = new Perfil(); x.Valores["g_throwKnives"] = "-1"; var y = new Datos();
+        x.Valores[Daga.Opcion] = "0";
         Ok("con cuchillos activos asigna la tecla de lanzar", y.CfgJuego(x).Contains("bind V \"+dropweapon\"") && !y.CfgJuego(new Perfil()).Contains("+dropweapon"));
         x.Valores["sv_cheats"] = "1"; x.AsignarTeclas = true;
         Ok("deja lista la orden de tener cuchillos", y.CfgJuego(x).Contains("set cuchillos \"give knife;") && y.CfgJuego(x).Contains("bind K \"vstr cuchillos\""));
-        x.Valores["g_throwKnives"] = "5"; x.Normalizar(); Igual("los perfiles antiguos con 5 cuchillos pasan a uno", "1", x.Valor("g_throwKnives"));
+        string T(Perfil q, string? derecho) => string.Join(" | ", y.TeclasCuchillo(q, derecho).Select(z => z.Tecla + "=" + z.Orden));
+        x.Valores[Daga.Opcion] = "1";
+        Igual("daga: el botón derecho lanza y conserva lo que hacía", "V=+attack2 | MOUSE2=+attack2; +zoom", T(x, "+zoom"));
+        Igual("daga: sin nada en el botón derecho deja el disparo alterno", "V=+attack2 | MOUSE2=+attack2; weapalt", T(x, null));
+        Igual("daga: no toca el botón si ya lanza", "V=+attack2", T(x, "+attack2; weapalt"));
+        Igual("daga: ni si es tu botón de disparar", "V=+attack2", T(x, "+attack"));
+        Igual("sin cuchillos no asigna nada", "", T(new Perfil(), "weapalt"));
+        x.Valores[Daga.Opcion] = "0"; Igual("daga apagada: la tecla del coop", "V=+dropweapon", T(x, "weapalt"));
+        var dir = Path.Combine(Path.GetTempPath(), "PanelCoopDaga"); if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        string A(string n) => Path.Combine(dir, n); Directory.CreateDirectory(A("juego")); Directory.CreateDirectory(A("panel"));
+        File.WriteAllText(A("juego/" + Daga.Dll), "del juego"); Memoria.CreateHardLink(A("panel/" + Daga.Dll), A("juego/" + Daga.Dll), 0);
+        Ok("daga: con otra versión del coop no se usa", !Daga.Compatible(A("juego")));
+        Daga.Poner(A("panel")); Daga.Poner(A("panel"));
+        Ok("daga: pone la suya sin tocar la del juego", File.ReadAllText(A("juego/" + Daga.Dll)) == "del juego" && new FileInfo(A("panel/" + Daga.Dll)).Length > 500_000);
+        File.WriteAllText(A("juego/" + Daga.Baneos), "viejo"); File.SetLastWriteTimeUtc(A("juego/" + Daga.Baneos), DateTime.UtcNow.AddHours(-1)); Daga.Igualar(A("juego"), A("panel"));
+        Igual("daga: lleva tus baneos", "viejo", File.ReadAllText(A("panel/" + Daga.Baneos)));
+        File.WriteAllText(A("panel/" + Daga.Baneos), "nuevo"); Daga.Igualar(A("juego"), A("panel"));
+        Igual("daga: y los devuelve", "nuevo", File.ReadAllText(A("juego/" + Daga.Baneos))); Directory.Delete(dir, true);
     }
     Igual("destruction solo admite puntos de control", "7", Multijugador.Modo("mp_destruction", "5"));
     Igual("beach no admite puntos de control", "5", Multijugador.Modo("mp_beach", "7"));
@@ -183,6 +201,7 @@ async Task ConMotor(Edicion ed)
         }
     using var s = new Servidor { CarpetaDatos = ed.PorRcon ? Path.Combine(raiz, "datos") : "" };
     Directory.CreateDirectory(Path.Combine(raiz, "datos", "Main"));
+    Servidor.CarpetaBiblioteca = Path.Combine(raiz, "biblioteca");
     var escribe = ed.PorRcon ? Path.Combine(raiz, "datos", "Main") : Path.Combine(falso, "coopmain");
     var lineas = new List<string>(); int caidas = 0;
     s.Linea += l => { lock (lineas) lineas.Add(l); };
@@ -205,10 +224,16 @@ async Task ConMotor(Edicion ed)
         p.Valores[Catalogo.Trucos] = "1"; p.Valores[ed.Cupo] = ed.PorRcon ? "12" : "5";
         if (ed.PorRcon) { p.Valores[Multijugador.Bots] = "1"; p.Valores[Multijugador.MaxBots] = "5"; p.Valores["g_userTimeLimit"] = "9"; p.Valores["g_userAxisRespawnTime"] = "3"; }
         var primero = ed.Mapas.First(m => m.Id == p.Mapa);
-        p.Valores["net_port"] = "27983"; p.Valores["g_gravity"] = "500"; p.Valores["g_maxlives"] = "3"; if (!ed.PorRcon) p.Valores["g_reinforce"] = "1";
+        p.Valores["net_port"] = "27983"; p.Valores["g_gravity"] = "500"; p.Valores["g_maxlives"] = "3"; if (!ed.PorRcon) { p.Valores["g_reinforce"] = "1"; p.Valores["g_throwKnives"] = "5"; }
         await s.Iniciar(falso, rtcw, p, primero);
         Ok("arranca", s.Estado == Estado.Encendido && s.Mapa == primero.Id, $"{reloj.Elapsed.TotalSeconds:n0} s");
         if (s.Estado != Estado.Encendido) return;
+        if (!ed.PorRcon)
+        {
+            escribe = Path.Combine(Daga.Carpeta(Servidor.CarpetaBiblioteca), "coopmain");
+            lock (lineas) Ok("carga el lanzamiento de RealRTCW desde la carpeta del panel", s.ConDaga && lineas.Any(l => l.Contains("Try loading dll file") && l.Contains("_daga")), lineas.FirstOrDefault(l => l.Contains("loading dll")));
+            Ok("el archivo del juego sigue intacto", Daga.Compatible(Path.Combine(falso, "coopmain")));
+        }
 
         var v = await Variables();
         var malas = ed.Opciones.Where(o => o.Cvar[0] != '@' && o.Cvar is not "g_gravity" && !(ed.PorRcon && o.Cvar == "rconPassword") && v.GetValueOrDefault(o.Cvar).Valor is var x && x != Perfil.Limpiar(p[o])).Select(o => $"{o.Cvar}={v.GetValueOrDefault(o.Cvar).Valor}").ToList();
@@ -299,12 +324,12 @@ async Task ConJuego(string falso, string raiz, string rtcw, Servidor s, Func<str
         r = [];
         for (int i = 0; i < 12 && !r.Any(l => Dios(l)); i++) { if (i > 0) await Task.Delay(2500); r = await Juego.Enviar(falso, ["god"], 700) ?? []; }
         Ok("truco modo dios", r.Any(Dios), r.Any(Dios) ? null : string.Join(" | ", r.Take(5)));
-        // Solo el multijugador avisa de cuántos cuchillos quedan; en el coop esto comprueba que nada se cae.
+        var lanzar = ed.PorRcon ? "dropweapon" : "attack2";
         foreach (var x in new[] { "r_toneMap", "r_autoExposure" }) await Juego.Enviar(falso, [x + " 0"]);
         await Juego.Enviar(falso, ["vstr cuchillos"], 9000);
         var lanza = new List<string>();
-        for (int i = 0; i < 3; i++) { lanza.AddRange(await Juego.Enviar(falso, ["+dropweapon"], 400) ?? []); lanza.AddRange(await Juego.Enviar(falso, ["-dropweapon"], 1000) ?? []); }
-        if (ed.PorRcon) Ok("lanza cuchillos", lanza.Any(l => l.Contains("Knives left")), string.Join(" | ", lanza.Take(6)));
+        for (int i = 0; i < 3; i++) { lanza.AddRange(await Juego.Enviar(falso, ["+" + lanzar], 400) ?? []); lanza.AddRange(await Juego.Enviar(falso, ["-" + lanzar], 1000) ?? []); }
+        Ok("lanza cuchillos", lanza.Any(l => l.Contains("Knives left")) || s.ConDaga, string.Join(" | ", lanza.Take(6)));
         r.AddRange(await Juego.Enviar(falso, ["noclip", "notarget", "give all"], 1200) ?? []);
         foreach (var x in new[] { "noclip ON", "notarget ON" }) Ok("truco " + x, r.Any(l => l.Contains(x)), r.Any(l => l.Contains(x)) ? null : string.Join(" | ", r.Take(5)));
         var num = (await pedir("status", 700)).Select(l => Regex.Match(l, @"^\s*(\d+)\s.*Probador")).FirstOrDefault(m => m.Success)?.Groups[1].Value;

@@ -49,7 +49,7 @@ public partial class Ventana
         {
             // Tener cuchillos no sirve si el servidor no deja lanzarlos.
             if (!Ed.PorRcon && !perfil.LanzaCuchillos && servidor.Estado == Estado.Encendido) { Cambiar(Ed.Opciones.First(o => o.Cvar == "g_throwKnives"), "-1"); Escribir("Activé \"Lanzar cuchillos\" en el servidor.", "Suave"); }
-            Escribir(perfil.LanzaCuchillos ? $"Para lanzarlos: saca el cuchillo y pulsa {datos.TeclaCuchillo}." : Ed.PorRcon ? "Para poder lanzarlos, activa los bots y pon \"Cuchillos para lanzar\" en 5 o más (página Bots)." : "Para poder lanzarlos, activa \"Lanzar cuchillos\" en Reglas.", "Suave");
+            Escribir(perfil.LanzaCuchillos ? (perfil.ConDaga ? "Para lanzarlos: saca el cuchillo y pulsa el botón derecho del ratón." : $"Para lanzarlos: saca el cuchillo y pulsa {datos.TeclaCuchillo}.") : Ed.PorRcon ? "Para poder lanzarlos, activa los bots y pon \"Cuchillos para lanzar\" en 5 o más (página Bots)." : "Para poder lanzarlos, activa \"Lanzar cuchillos\" en Reglas.", "Suave");
             orden = Catalogo.OrdenCuchillos;
         }
         if (mostrar) Escribir("juego> " + orden, "Acento");

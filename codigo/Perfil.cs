@@ -32,6 +32,7 @@ public class Perfil
     [System.Text.Json.Serialization.JsonIgnore] public bool Trucos => Valor(Catalogo.Trucos) == "1";
 
     [System.Text.Json.Serialization.JsonIgnore] public bool LanzaCuchillos => Ed.PorRcon ? Bots && Valor("g_throwableKnives") != "0" : Valor("g_throwKnives") != "0";
+    [System.Text.Json.Serialization.JsonIgnore] public bool ConDaga => !Ed.PorRcon && LanzaCuchillos && Valor(Daga.Opcion) == "1";
 
     public Perfil Copia(string nombre)
     {
@@ -52,8 +53,6 @@ public class Perfil
         DireccionPublica ??= "";
         Teclas = Sano(Teclas);
         foreach (var t in Catalogo.Teclas) Teclas.TryAdd(t.Cmd, t.Tecla);
-        // En el coop, cualquier cantidad positiva da un solo cuchillo.
-        if (Edicion == "coop" && Valores.TryGetValue("g_throwKnives", out var k) && k is not ("0" or "1" or "-1")) Valores["g_throwKnives"] = int.TryParse(k, out var n) && n > 0 ? "1" : "0";
     }
     /// <summary>Quita valores nulos y claves repetidas (gana la última).</summary>
     public static Dictionary<string, string> Sano(Dictionary<string, string>? d)
@@ -144,13 +143,21 @@ public class Datos
     /// <summary>Tecla para lanzar el cuchillo; el juego no la trae asignada.</summary>
     public string TeclaCuchillo { get; set; } = "V";
 
+    /// <param name="derecho">Lo que hace ahora el botón derecho en el juego de esta persona.</param>
+    public IEnumerable<(string Tecla, string Orden)> TeclasCuchillo(Perfil p, string? derecho)
+    {
+        if (!p.LanzaCuchillos) yield break;
+        yield return (TeclaCuchillo, p.ConDaga ? Daga.Lanzar : Catalogo.Lanzar);
+        if (p.ConDaga && Daga.Bind(derecho) is { } b) yield return (Daga.Boton, Perfil.Limpiar(b));
+    }
+
     public string CfgJuego(Perfil p)
     {
         var sb = new StringBuilder("// Generado por Panel Coop al entrar a jugar.\r\n");
         foreach (var (k, v) in AjustesDe(p.Ed)) sb.Append($"seta {k} \"{Perfil.Limpiar(v)}\"\r\n");
         if (p.Trucos && p.AsignarTeclas) foreach (var (c, t) in p.Teclas) sb.Append($"bind {t} \"{Perfil.Limpiar(c)}\"\r\n");
         sb.Append($"set cuchillos \"{Catalogo.OrdenCuchillos}\"\r\n");
-        if (p.LanzaCuchillos) sb.Append($"bind {TeclaCuchillo} \"{Catalogo.Lanzar}\"\r\n");
+        foreach (var (t, c) in TeclasCuchillo(p, PanelCoop.Juego.Teclas().GetValueOrDefault(Daga.Boton))) sb.Append($"bind {t} \"{c}\"\r\n");
         foreach (var (t, c) in TeclasDe(p.Ed)) sb.Append($"bind {t} \"{Perfil.Limpiar(c)}\"\r\n");
         return sb.Append($"bind {PanelCoop.Juego.Tecla} \"exec {PanelCoop.Juego.Orden}\"\r\n").ToString();
     }

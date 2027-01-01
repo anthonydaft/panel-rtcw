@@ -63,8 +63,9 @@ public sealed partial class Gestor : IDisposable
         var d = Datos.Cargar(); Servidor.CarpetaBiblioteca = Rutas.Biblioteca(Edicion.Todas.Select(e => e.JuntoABiblioteca(d)).FirstOrDefault(c => c != null) ?? ""); return d;
     }
     Datos? vista; DateTime vistaDe; readonly Lock ojo = new();
-    /// <summary>Lo mismo, sin volver a leerlo si no ha cambiado: se mira cada pocos segundos. No hay que modificarlo.</summary>
-    public Datos Vista() { lock (ojo) { var t = Datos.Escrito; if (vista == null || t != vistaDe) { vista = Releer(); vistaDe = t; } return vista; } }
+    /// <summary>Lo mismo, sin volver a leerlo si no ha cambiado: se mira cada pocos segundos. No hay que modificarlo.
+    /// Recién guardado se lee siempre: dos guardados muy seguidos pueden llevar la misma hora.</summary>
+    public Datos Vista() { lock (ojo) { var t = Datos.Escrito; if (vista == null || t != vistaDe || DateTime.UtcNow - t < TimeSpan.FromSeconds(1)) { vista = Releer(); vistaDe = t; } return vista; } }
     static Perfil Buscar(Datos d, string id) => d.Perfiles.FirstOrDefault(p => p.Id == id) ?? throw new InvalidOperationException(Tr("Ese servidor ya no existe."));
 
     void Guardar(Datos d, Perfil p)

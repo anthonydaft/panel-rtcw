@@ -76,6 +76,14 @@ static class PruebasAgente
                 d.Tareas = [new() { Perfil = new string('a', 32), Hora = "06:00", Desde = hora }]; d.Guardar(); hora = hora.Date.AddHours(6); await g.Pulso(); ok("programador: una tarea de un servidor borrado no molesta", g.Activos.Length == 0, null);
             }
 
+            // ---------- dos guardados seguidos ----------
+            using (var g = new Gestor(new Avisador(red)))
+            {
+                int viejos = 0; var ruta = Path.Combine(dir, "perfiles.json"); for (int i = 0; i < 100; i++) { d.AlCerrar = i % 2 == 0 ? "seguir" : "apagar"; d.Guardar(); if (g.Vista().AlCerrar != d.AlCerrar) viejos++; }
+                var hace = File.GetLastWriteTimeUtc(ruta); d.AlCerrar = "seguir"; d.Guardar(); File.SetLastWriteTimeUtc(ruta, hace); if (g.Vista().AlCerrar != "seguir") viejos++;      // el reloj de Windows no siempre distingue dos guardados
+                ok("agente: ve el último guardado aunque vayan seguidos", viejos == 0, viejos.ToString());
+            }
+
             // ---------- registro ----------
             var h = new Historial(dir); h.Anotar("ventana", "orden", "Mío", true, "rcon"); ok("registro: lo último, primero", h.Leer(50) is [{ Que: "orden", Servidor: "Mío" }, ..] y0 && y0.Any(x => x.Que == "copia"), null);
             File.AppendAllText(Path.Combine(dir, "historial.jsonl"), "{roto\n" + new string('x', 1_100_000) + "\n"); h.Anotar("ventana", "encender", "B", true); ok("registro: no crece sin fin y aguanta líneas rotas", new FileInfo(Path.Combine(dir, "historial.jsonl")).Length < 1000 && h.Leer(3) is [{ Que: "encender" }, { Que: "orden" }, ..], null);

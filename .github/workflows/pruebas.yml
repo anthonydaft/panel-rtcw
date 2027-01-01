@@ -1,0 +1,25 @@
+# Compila el panel y pasa las pruebas que no necesitan los juegos. No publica nada.
+name: Pruebas
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  logica:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Compilar el núcleo, los juegos y el agente, que no dependen de Windows
+        run: |
+          dotnet build juegos -c Release --nologo
+          dotnet build agente -c Release --nologo
+      - name: Compilar el panel
+        run: dotnet build codigo -c Release --nologo
+      - name: Pruebas de lógica
+        run: dotnet run --project pruebas -c Release --nologo

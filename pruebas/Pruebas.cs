@@ -8,6 +8,7 @@
 //                      (añade --1 o --2 para hacer solo la primera o la segunda mitad)
 //   pruebas --mapas    carga todos los mapas (o --mapas DESDE CUANTOS)
 //   pruebas --anadidos carga los mapas que tú hayas descargado (o --anadidos DESDE CUANTOS)
+//   pruebas --perfiles ARCHIVOS  comprueba que un perfiles.json de verdad no pierde nada al actualizar
 //   pruebas --varios   dos servidores de cada juego encendidos a la vez
 //   pruebas --planos   dibuja el plano de todos los mapas; --vivo comprueba el mapa en vivo con servidores reales
 //   con --coop o --mp prueba solo uno de los dos juegos; si no, uno después del otro
@@ -20,6 +21,8 @@ using System.Text.RegularExpressions;
 using PanelCoop;
 
 Console.OutputEncoding = Encoding.UTF8;
+Environment.SetEnvironmentVariable("PANELRTCW_IDIOMA", "es");      // las pruebas comparan textos en español, en cualquier PC
+Plataforma.Actual = new PlataformaWindows(); Juegos.Registrar();
 const string Fila = "^([SsU RIALCM?]{6,12}) (\\w+) \"(.*)\"$";
 const double MemoriaMinima = 2.5;       // GB libres; el servidor usa menos de 1
 int bien = 0, mal = 0; bool detallado = false;
@@ -89,6 +92,7 @@ Console.WriteLine("Lógica");
     Igual("el cupo se ajusta a lo que admite cada motor", "8 1 64 20", string.Join(" ", Edicion.Coop.Ajustar("sv_maxcoopclients", "500"), Edicion.Coop.Ajustar("sv_maxcoopclients", "-3"), Edicion.Mp.Ajustar("sv_maxclients", "999"), Edicion.Mp.Ajustar("sv_maxclients", "20")));
     {
         string coop = ""; for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent) if (Datos.EsCoop(dir.FullName)) { coop = dir.FullName; break; }
+        if (coop == "") { Console.WriteLine("  (los juegos no están cerca: no se prueban los sonidos)"); goto sinJuegos; }
         var rtcw = Path.Combine(Directory.GetParent(coop)!.Parent!.FullName, "Return To Castle Wolfenstein");
         int Pico(byte[] w) { int m = 0, d = w.AsSpan().IndexOf("data"u8) + 8, fin = Math.Min(w.Length, d + BitConverter.ToInt32(w, d - 4)); for (int i = d; i + 1 < fin; i += 2) m = Math.Max(m, Math.Abs((int)BitConverter.ToInt16(w, i))); return m; }
         var real = Sonidos.Leer(coop, rtcw, "real", 1); var medio = Sonidos.Leer(coop, rtcw, "real", .5); var clasico = Sonidos.Leer(coop, rtcw, "clasico", 1);
@@ -105,6 +109,7 @@ Console.WriteLine("Lógica");
         Ok("aceptar, volver, pasar y denegado son sonidos distintos", real.Values.Select(w => Convert.ToHexString(w)).Distinct().Count() == 4);
         Ok("sin RealRTCW usa el sonido original", Sonidos.Leer(@"C:\no\existe", rtcw, "real", 1).Count == 4);
         Ok("sin juego o apagado, simplemente no suena", Sonidos.Leer("", "", "real", 1).Count == 0 && Sonidos.Leer(coop, rtcw, "no", 1).Count == 0 && !Sonidos.Tocar(Son.Aceptar));
+        sinJuegos:;
     }
     Ok("el archivo de perfiles solo guarda lo tuyo", JsonSerializer.Serialize(new Datos { Perfiles = [new Perfil(), mp0()] }) is var js && js.Length < 3000 && !js.Contains("Ayuda"), null);
     static Perfil mp0() => new() { Edicion = "mp" };
@@ -184,6 +189,12 @@ await Estres.Contenidos(Ok);
 await PruebasEt.Logica(Ok);
 Varios.Logica(Ok);
 PruebasMapa.Logica(Ok);
+PruebasDatos.Logica(Ok);
+PruebasNucleo.Logica(Ok);
+PruebasIdioma.Logica(Ok);
+await PruebasAgente.Logica(Ok);
+await PruebasWeb.Logica(Ok);
+if (args.Contains("--perfiles")) { detallado = true; foreach (var f in args.Where(File.Exists)) PruebasDatos.Comparar(Ok, f); }
 if (args.Contains("--planos")) { detallado = true; PruebasMapa.Planos(Ok, args.SkipWhile(x => x != "--planos").Skip(1).FirstOrDefault(Directory.Exists)); }
 if (args.Contains("--vivo")) { detallado = true; Memoria.FreeConsole(); bool todos = !args.Contains("--et") && !args.Contains("--coop") && !args.Contains("--mp"); await PruebasMapa.Motor(Ok, todos || args.Contains("--coop"), todos || args.Contains("--mp"), todos || args.Contains("--et")); return mal == 0 ? 0 : 1; }
 if (args.Contains("--varios")) { detallado = true; Memoria.FreeConsole(); await Varios.Motor(Ok); }
@@ -295,7 +306,7 @@ async Task ConMotor(Edicion ed)
         {
             async Task<bool> Vale(string c, string v) => (await Pedir(c)).Any(l => l.Contains($"\"{c}\" is:\"{v}\""));
             Ok("las torretas siempre listas llegan al servidor", s.ConLogica && await Vale("g_mg42Always", "1") && await Vale("g_knifeStyle", "1"));
-            p.Valores[Daga.Torretas] = "0"; s.AplicarLogica(p); await Task.Delay(600); Ok("y se apagan sin reiniciar", await Vale("g_mg42Always", "0")); p.Valores[Daga.Torretas] = "1"; s.AplicarLogica(p); await Task.Delay(600); Ok("y se vuelven a encender", await Vale("g_mg42Always", "1"));
+            p.Valores[Daga.Torretas] = "0"; s.AplicarEnMarcha(p); await Task.Delay(600); Ok("y se apagan sin reiniciar", await Vale("g_mg42Always", "0")); p.Valores[Daga.Torretas] = "1"; s.AplicarEnMarcha(p); await Task.Delay(600); Ok("y se vuelven a encender", await Vale("g_mg42Always", "1"));
         }
         await Pedir("set g_password \"Clave 1_x-!\"");
         Ok("contraseña en vivo", (await Pedir("g_needpass")).Any(l => l.Contains("is:\"1\"")));
@@ -348,7 +359,7 @@ async Task ConJuego(string falso, string raiz, string rtcw, Servidor s, Func<str
     File.WriteAllText(Path.Combine(falso, ed.Principal, Juego.Config), d.CfgJuego(new Perfil { Edicion = ed.Id }), Encoding.ASCII);
     File.WriteAllText(Path.Combine(falso, ed.Principal, Juego.Orden), "");
     var psi = new ProcessStartInfo(Path.Combine(falso, ed.ExeCliente)) { UseShellExecute = true, WorkingDirectory = falso };
-    foreach (var a in new[] { "fs_steampath", rtcw, "fs_homepath", datosJuego, "logfile", "2", "r_fullscreen", "0", "r_mode", "3", "s_volume", "0", "s_musicvolume", "0", "in_nograb", "1", "com_maxfps", "30", "password", "Clave 1_x-!", "name", "Probador", "s_alDriver", Juego.Sonido(ed)! }.Chunk(2)) { psi.ArgumentList.Add("+set"); psi.ArgumentList.Add(a[0]); psi.ArgumentList.Add(a[1]); }
+    foreach (var a in new[] { "fs_steampath", rtcw, "fs_homepath", datosJuego, "logfile", "2", "r_fullscreen", "0", "r_mode", "3", "s_volume", "0", "s_musicvolume", "0", "in_nograb", "1", "com_maxfps", "30", "password", "Clave 1_x-!", "name", "Probador", "s_alDriver", ed.BibliotecaDeSonido! }.Chunk(2)) { psi.ArgumentList.Add("+set"); psi.ArgumentList.Add(a[0]); psi.ArgumentList.Add(a[1]); }
     if (s.Mod != "") foreach (var a in new[] { "+set", "fs_game", s.Mod }) psi.ArgumentList.Add(a);
     foreach (var a in new[] { "+exec", Juego.Config, "+connect", "127.0.0.1:27983" }) psi.ArgumentList.Add(a);
     using var c = Process.Start(psi)!;

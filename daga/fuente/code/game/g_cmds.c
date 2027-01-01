@@ -653,6 +653,22 @@ void Cmd_Give_f( gentity_t *ent ) {
 	}
 
 
+	// Panel RTCW: "give all" hands out the campaign's weapons one by one, and nothing else. It used to switch on every slot from 0 to 22,
+	// "no weapon" and a multiplayer one included, plus books and potions. Coop has no portable MG42, so there is none to give.
+	// "give normal" is the sensible set: no scopes, explosives or flames, so MG42s and the map's objectives are safe.
+	if ( give_all || Q_stricmp( name, "normal" ) == 0 ) {
+		static const int campaign[] = { WP_KNIFE, WP_LUGER, WP_COLT, WP_MP40, WP_THOMPSON, WP_STEN, WP_MAUSER, WP_GARAND, WP_FG42,
+										// from here on, only in "give all"
+										WP_SILENCER, WP_AKIMBO, WP_SNIPERRIFLE, WP_SNOOPERSCOPE, WP_FG42SCOPE, WP_GRENADE_LAUNCHER,
+										WP_GRENADE_PINEAPPLE, WP_DYNAMITE, WP_PANZERFAUST, WP_VENOM, WP_FLAMETHROWER, WP_TESLA };
+
+		for ( i = 0; i < ( give_all ? ARRAY_LEN( campaign ) : 9 ); i++ ) {
+			COM_BitSet( ent->client->ps.weapons, campaign[i] );
+			Add_Ammo( ent, campaign[i], 999, qtrue );
+		}
+		return;
+	}
+
 	if ( give_all || Q_stricmpn( name, "health", 6 ) == 0 ) {
 		//----(SA)	modified
 		if ( amount ) {
@@ -663,17 +679,6 @@ void Cmd_Give_f( gentity_t *ent ) {
 		if ( !give_all ) {
 			return;
 		}
-	}
-
-	// Panel RTCW: a sensible set. No scopes, explosives, flames or mission items, so MG42s and the map's objectives are safe.
-	if ( Q_stricmp( name, "normal" ) == 0 ) {
-		static const int normal[] = { WP_KNIFE, WP_LUGER, WP_COLT, WP_MP40, WP_THOMPSON, WP_STEN, WP_MAUSER, WP_GARAND, WP_FG42 };
-
-		for ( i = 0; i < ARRAY_LEN( normal ); i++ ) {
-			COM_BitSet( ent->client->ps.weapons, normal[i] );
-			Add_Ammo( ent, normal[i], 999, qtrue );
-		}
-		return;
 	}
 
 	if ( give_all || Q_stricmp( name, "weapons" ) == 0 ) {

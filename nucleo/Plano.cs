@@ -22,7 +22,7 @@ public sealed class Plano
     readonly float[] t;
     public int Triangulos => t.Length / 9;
     public Zona Todo { get; }
-    /// <summary>Imagen del mapa que trae Enemy Territory y la zona que cubre.</summary>
+    /// <summary>Imagen del mapa que traen algunos juegos y la zona que cubre.</summary>
     public byte[]? Foto { get; private set; }
     public Zona ZonaFoto { get; private set; }
 

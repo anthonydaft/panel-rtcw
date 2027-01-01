@@ -40,7 +40,7 @@ public static class EtLegacy
     public static async Task Descargar(Action<int> avance, CancellationToken tk = default)
     {
         var raiz = Path.GetDirectoryName(Carpeta)!; Directory.CreateDirectory(raiz);
-        if (new DriveInfo(Path.GetPathRoot(Path.GetFullPath(raiz))!).AvailableFreeSpace < 400_000_000) throw new InvalidOperationException("Hacen falta 400 MB libres en el disco para ET: Legacy.");
+        if (new DriveInfo(Path.GetPathRoot(Path.GetFullPath(raiz))!).AvailableFreeSpace < 400_000_000) throw new InvalidOperationException(Tr("Hacen falta 400 MB libres en el disco para ET: Legacy."));
         var zip = Path.Combine(raiz, Archivo + ".tmp");
         try
         {
@@ -48,15 +48,15 @@ public static class EtLegacy
             {
                 http.DefaultRequestHeaders.UserAgent.ParseAdd("PanelRTCW/" + Rutas.Version);
                 using var r = await http.GetAsync(Enlace, HttpCompletionOption.ResponseHeadersRead, tk);
-                if (!r.IsSuccessStatusCode) throw new InvalidOperationException($"etlegacy.com respondió con el error {(int)r.StatusCode}. Prueba más tarde.");
+                if (!r.IsSuccessStatusCode) throw new InvalidOperationException(Tr($"etlegacy.com respondió con el error {(int)r.StatusCode}. Prueba más tarde."));
                 await using var de = await r.Content.ReadAsStreamAsync(tk); await using var a = File.Create(zip);
                 var b = new byte[131072]; long van = 0, total = r.Content.Headers.ContentLength ?? Megas * 1_000_000L; int n, antes = -1;
                 while ((n = await de.ReadAsync(b, tk)) > 0) { await a.WriteAsync(b.AsMemory(0, n), tk); van += n; if ((int)(van * 100 / total) is var p && p != antes) avance(Math.Min(antes = p, 100)); }
             }
             await Instalar(zip, tk);
         }
-        catch (HttpRequestException e) { throw new InvalidOperationException("No se pudo descargar ET: Legacy. Revisa tu conexión a internet.\n" + e.Message); }
-        catch (TaskCanceledException) when (!tk.IsCancellationRequested) { throw new InvalidOperationException("La descarga de ET: Legacy tardó demasiado. Prueba otra vez."); }
+        catch (HttpRequestException e) { throw new InvalidOperationException(Tr("No se pudo descargar ET: Legacy. Revisa tu conexión a internet.\n") + e.Message); }
+        catch (TaskCanceledException) when (!tk.IsCancellationRequested) { throw new InvalidOperationException(Tr("La descarga de ET: Legacy tardó demasiado. Prueba otra vez.")); }
         finally { if (File.Exists(zip)) File.Delete(zip); }
     }
 
@@ -64,7 +64,7 @@ public static class EtLegacy
     public static async Task Instalar(string zip, CancellationToken tk = default)
     {
         await using (var s = File.OpenRead(zip))
-            if (Convert.ToHexStringLower(await SHA256.HashDataAsync(s, tk)) != Huella) throw new InvalidOperationException("El archivo descargado no coincide con el oficial de ET: Legacy, así que no se usó. Puede haberse cortado: prueba otra vez.");
+            if (Convert.ToHexStringLower(await SHA256.HashDataAsync(s, tk)) != Huella) throw new InvalidOperationException(Tr("El archivo descargado no coincide con el oficial de ET: Legacy, así que no se usó. Puede haberse cortado: prueba otra vez."));
         var raiz = Path.GetDirectoryName(Carpeta)!; var tmp = Path.Combine(raiz, "nuevo");
         if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
         await Task.Run(() => ZipFile.ExtractToDirectory(zip, tmp), tk);

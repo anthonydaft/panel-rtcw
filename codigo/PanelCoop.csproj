@@ -9,13 +9,14 @@
     <SatelliteResourceLanguages>es</SatelliteResourceLanguages>
     <RootNamespace>PanelCoop</RootNamespace>
     <AssemblyName>PanelRTCW</AssemblyName>
-    <Version>2.2.1</Version>
+    <StartupObject>PanelCoop.Programa</StartupObject>
+    <Version>2.7.0</Version>
     <Product>Panel RTCW</Product>
     <AssemblyTitle>Panel RTCW</AssemblyTitle>
     <Company>Anthonydaft</Company>
     <Copyright>Copyright (C) 2026 Anthonydaft. GPL-3.0-or-later</Copyright>
   </PropertyGroup>
   <ItemGroup><Resource Include="arte/*.jpg" /></ItemGroup>
-  <ItemGroup><EmbeddedResource Include="../daga/qagame_daga.dll" LogicalName="qagame_daga.dll" /><EmbeddedResource Include="../multi/qagame_multi.dll" LogicalName="qagame_multi.dll" /></ItemGroup>
-  <ItemGroup><EmbeddedResource Include="comandos.txt;comandos_mp.txt;comandos_et.txt;panel_mapa.lua" LogicalName="%(Filename)%(Extension)" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../nucleo/Panel.Nucleo.csproj" /><ProjectReference Include="../juegos/Panel.Juegos.csproj" /><ProjectReference Include="../agente/Panel.Agente.csproj" /><ProjectReference Include="../windows/Panel.Plataforma.Windows.csproj" /></ItemGroup>
+  <ItemGroup><Using Include="PanelCoop.Idioma" Static="true" /></ItemGroup>
 </Project>

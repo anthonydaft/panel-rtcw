@@ -14,25 +14,25 @@ public static class Lugares
     /// perfil, así que la dirección que reciben los amigos no cambia de un día a otro.
     /// </summary>
     /// <returns>Lo que cambió, para decírselo a la persona.</returns>
-    public static List<string> Separar(Perfil p, IReadOnlyCollection<Perfil> todos, IReadOnlyCollection<Servidor> encendidos)
+    public static List<string> Separar(Perfil p, IReadOnlyCollection<Perfil> todos, IReadOnlyCollection<IServidor> encendidos)
     {
         var dicho = new List<string>();
         if (encendidos.Any(s => s.Ed == p.Ed && s.Espacio == p.Espacio))
         {
             p.Espacio = EspacioLibre(p, todos, encendidos);
-            dicho.Add($"Este servidor usará su propia carpeta de datos (n.º {p.Espacio}), con sus baneos aparte.");
+            dicho.Add(Tr($"Este servidor usará su propia carpeta de datos (n.º {p.Espacio}), con sus baneos aparte."));
         }
         if (int.TryParse(p.Valor("net_port"), out var puerto) && encendidos.Any(s => s.Puerto == puerto))
         {
             var otro = PuertoLibre(puerto, p, "net_port", todos, encendidos.Select(s => s.Puerto), Servidor.UdpLibre);
             p.Valores["net_port"] = otro.ToString();
-            dicho.Add($"El puerto {puerto} ya lo usa otro de tus servidores: este queda en el {otro}. Para internet, ábrelo también en tu router.");
+            dicho.Add(Tr($"El puerto {puerto} ya lo usa otro de tus servidores: este queda en el {otro}. Para internet, ábrelo también en tu router."));
         }
-        if (p.Ed.EsEt && p.Valor(Territorio.Web) != "0" && int.TryParse(p.Valor(Territorio.PuertoWeb), out var web) && encendidos.Any(s => s.PuertoReparto == web))
+        if (p.Ed.OpcionPuertoWeb is { } opcion && p.Ed.ConWeb(p) && int.TryParse(p.Valor(opcion), out var web) && encendidos.Any(s => s.PuertoReparto == web))
         {
-            var otro = PuertoLibre(web, p, Territorio.PuertoWeb, todos, encendidos.Select(s => s.PuertoReparto), TcpLibre);
-            p.Valores[Territorio.PuertoWeb] = otro.ToString();
-            dicho.Add($"Su descarga rápida queda en el puerto TCP {otro}.");
+            var otro = PuertoLibre(web, p, opcion, todos, encendidos.Select(s => s.PuertoReparto), TcpLibre);
+            p.Valores[opcion] = otro.ToString();
+            dicho.Add(Tr($"Su descarga rápida queda en el puerto TCP {otro}."));
         }
         return dicho;
     }
@@ -41,25 +41,15 @@ public static class Lugares
     public static Perfil Nuevo(string nombre, Edicion ed, IReadOnlyCollection<Perfil> todos)
     {
         var p = new Perfil { Nombre = nombre, Edicion = ed.Id, Mapa = ed.MapaInicial };
-        p.Normalizar(); p.Valores[Catalogo.Trucos] = "0";
+        p.Normalizar(); p.Valores[Comunes.Trucos] = "0";
         if (Perfil.Valido(nombre) is { Length: > 0 } visible) p.Valores["sv_hostname"] = visible;
+        p.Estrenar();
         p.Valores["net_port"] = PuertoLibre(27959, p, "net_port", todos, [], Servidor.UdpLibre).ToString();
-        if (ed.EsEt) p.Valores[Territorio.PuertoWeb] = PuertoLibre(27959, p, Territorio.PuertoWeb, todos, [], TcpLibre).ToString();
+        if (ed.OpcionPuertoWeb is { } web) p.Valores[web] = PuertoLibre(27959, p, web, todos, [], TcpLibre).ToString();
         return p;
     }
 
-    /// <summary>Dónde puede estar el archivo de un mapa, en el orden en que lo busca el juego.</summary>
-    /// <param name="carpeta">La del coop, o la de Enemy Territory original.</param>
-    public static IEnumerable<string> CarpetasDeMapas(Edicion ed, Mapa m, string carpeta, string juego)
-    {
-        if (m.Raiz != "") foreach (var s in ed.EsEt ? ["legacy", "etmain"] : new[] { m.Mod, "coopmain", "main" }) if (s != "") yield return Path.Combine(m.Raiz, s);
-        if (ed.EsEt) { yield return Path.Combine(carpeta, "etmain"); yield break; }
-        if (m.Mod != "") yield return Path.Combine(carpeta, m.Mod);
-        if (!ed.EsMp) yield return Path.Combine(carpeta, "coopmain");
-        yield return Path.Combine(carpeta, "main"); yield return Path.Combine(juego, "Main");
-    }
-
-    static int EspacioLibre(Perfil p, IEnumerable<Perfil> todos, IEnumerable<Servidor> encendidos)
+    static int EspacioLibre(Perfil p, IEnumerable<Perfil> todos, IEnumerable<IServidor> encendidos)
     {
         var usados = todos.Where(x => x != p && x.Ed == p.Ed).Select(x => x.Espacio).Concat(encendidos.Where(s => s.Ed == p.Ed).Select(s => s.Espacio)).ToHashSet();
         int n = 2; while (usados.Contains(n)) n++;
@@ -88,7 +78,7 @@ public static class Lugares
     public static void Borrar(Perfil p, string juego)
     {
         if (p.Espacio < 2) return;
-        var c = p.Ed.PorRcon ? Servidor.CarpetaPropia(p.Ed, juego, p.Espacio) : Servidor.BibliotecaDe(p.Espacio);
+        var c = p.Ed.CarpetaPropia(juego, p.Espacio);
         try { if (Directory.Exists(c)) Directory.Delete(c, true); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }

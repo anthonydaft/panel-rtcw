@@ -37,7 +37,7 @@ public sealed class Radar : FrameworkElement
     public Radar()
     {
         ClipToBounds = true; Focusable = true; Cursor = Cursors.Hand; FocusVisualStyle = null;
-        AutomationProperties.SetName(this, "Mapa en vivo");
+        AutomationProperties.SetName(this, Tr("Mapa en vivo"));
         fotograma.Tick += (_, _) => { if (ahora != null || arrastra) InvalidateVisual(); };
         IsVisibleChanged += (_, _) => { if (IsVisible) fotograma.Start(); else fotograma.Stop(); };
         SizeChanged += (_, _) => { if (ajustado) Encajar(); InvalidateVisual(); };
@@ -143,8 +143,8 @@ public sealed class Radar : FrameworkElement
         if (Nombres) foreach (var (p, en, _, _) in dib.Where(x => x.P.Persona)) Letrero(d, p.Nombre, en);
         if (cerca is { } q && !(Nombres && q.P.Persona && q.P.Clase < 0)) Letrero(d, Ficha(q.P), q.En);
     }
-    public Edicion Ed = Edicion.Coop;
-    string Ficha(Punto p) => string.Join("  ·  ", new[] { p.Nombre != "" ? p.Nombre : p.Equipo == 1 ? "Enemigo" : "Aliado", EnVivo.Clase(p, Ed), p.Vivo ? $"salud {p.Salud}" : "caído" }.Where(x => x != ""));
+    public Edicion Ed = Edicion.Primera;
+    string Ficha(Punto p) => string.Join("  ·  ", new[] { p.Nombre != "" ? p.Nombre : p.Equipo == 1 ? Tr("Enemigo") : Tr("Aliado"), Ed.Clase(p), p.Vivo ? Tr($"salud {p.Salud}") : Tr("caído") }.Where(x => x != ""));
 
     void Letrero(DrawingContext d, string t, Point en)
     {

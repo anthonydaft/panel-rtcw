@@ -12,14 +12,14 @@
         <Image Source="{StaticResource Emblema}" Height="70" Margin="0,2,14,0"/>
         <StackPanel DockPanel.Dock="Right">
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,7">
-            <Button Style="{StaticResource Marco}" Click="Min_Click" Content="&#xE921;" AutomationProperties.Name="Minimizar ventana"/>
-            <Button x:Name="BtnMax" Style="{StaticResource Marco}" Click="Max_Click" Content="&#xE922;" AutomationProperties.Name="Maximizar ventana"/>
-            <Button Style="{StaticResource Marco}" Background="{StaticResource Pintura}" Click="Cerrar_Click" Content="&#xE8BB;" AutomationProperties.Name="Cerrar ventana"/>
+            <Button Style="{StaticResource Marco}" Click="Min_Click" Tag="volver" Content="&#xE921;" AutomationProperties.Name="{p:Textos 'Minimizar ventana'}"/>
+            <Button x:Name="BtnMax" Style="{StaticResource Marco}" Click="Max_Click" Content="&#xE922;" AutomationProperties.Name="{p:Textos 'Maximizar ventana'}"/>
+            <Button Style="{StaticResource Marco}" Background="{StaticResource Pintura}" Click="Cerrar_Click" Tag="volver" Content="&#xE8BB;" AutomationProperties.Name="{p:Textos 'Cerrar ventana'}"/>
           </StackPanel>
           <StackPanel Orientation="Horizontal" WindowChrome.IsHitTestVisibleInChrome="True">
-            <Button x:Name="BtnEncender" Style="{StaticResource Principal}" Click="Encender_Click" MinWidth="150">Iniciar servidor</Button>
-            <Button x:Name="BtnReiniciar" Style="{StaticResource Boton}" Click="Reiniciar_Click">Reiniciar</Button>
-            <Button x:Name="BtnJugar" Style="{StaticResource Boton}" Click="Jugar_Click" Margin="0">Entrar a jugar</Button>
+            <Button x:Name="BtnEncender" Style="{StaticResource Principal}" Click="Encender_Click" MinWidth="150" Content="{p:Textos 'Iniciar servidor'}"/>
+            <Button x:Name="BtnReiniciar" Style="{StaticResource Boton}" Click="Reiniciar_Click" Content="{p:Textos 'Reiniciar'}"/>
+            <Button x:Name="BtnJugar" Style="{StaticResource Boton}" Click="Jugar_Click" Margin="0" Content="{p:Textos 'Entrar a jugar'}"/>
           </StackPanel>
         </StackPanel>
         <StackPanel VerticalAlignment="Center">
@@ -47,9 +47,9 @@
       <DockPanel>
         <StackPanel DockPanel.Dock="Bottom" Margin="10,6,10,2">
           <Border Background="#E01B1916" BorderBrush="#0B0A09" BorderThickness="1" CornerRadius="3" Padding="9,7,9,9"><StackPanel>
-            <TextBlock Text="Servidor elegido" Foreground="{StaticResource Suave}" Margin="0,0,0,4"/>
-            <ComboBox x:Name="CmbPerfil" SelectionChanged="Perfil_Cambio" AutomationProperties.Name="Perfil"/>
-            <Button Style="{StaticResource Boton}" Click="PerfilNuevo_Click" Margin="0,6,0,0" Padding="6,5">Guardar como nuevo</Button></StackPanel></Border>
+            <TextBlock Text="{p:Textos 'Servidor elegido'}" Foreground="{StaticResource Suave}" Margin="0,0,0,4"/>
+            <ComboBox x:Name="CmbPerfil" SelectionChanged="Perfil_Cambio" AutomationProperties.Name="{p:Textos 'Perfil'}"/>
+            <Button Style="{StaticResource Boton}" Click="PerfilNuevo_Click" Margin="0,6,0,0" Padding="6,5" Content="{p:Textos 'Guardar como nuevo'}"/></StackPanel></Border>
         </StackPanel>
         <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="Nav" Margin="0,8,0,0"/></ScrollViewer>
       </DockPanel>
@@ -59,28 +59,28 @@
         </ScrollViewer>
       </p:Marco>
     </Grid>
-    <GridSplitter Grid.Row="3" HorizontalAlignment="Stretch" Background="Transparent" ToolTip="Arrastra para cambiar el tamaño de la terminal"/>
+    <GridSplitter Grid.Row="3" HorizontalAlignment="Stretch" Background="Transparent" ToolTip="{p:Textos 'Arrastra para cambiar el tamaño de la terminal'}"/>
     <p:Marco Grid.Row="4" Margin="12,0,12,12" Fondo="{StaticResource Hueco}">
       <DockPanel>
         <Border DockPanel.Dock="Top" Background="{StaticResource Hierro}" BorderBrush="{StaticResource Borde}" BorderThickness="0,0,0,1" Padding="10,4">
           <DockPanel>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-              <TextBlock Text="Ocultar mensajes repetidos" VerticalAlignment="Center" Margin="0,0,8,0"/>
-              <CheckBox x:Name="ChkRuido" IsChecked="True" Style="{StaticResource Llave}" AutomationProperties.Name="Ocultar mensajes repetidos" VerticalAlignment="Center" Margin="0,0,14,0"/>
-              <Button Style="{StaticResource Boton}" Padding="9,3" Click="Limpiar_Click">Limpiar</Button>
-              <Button x:Name="BtnConsola" Style="{StaticResource Boton}" Padding="9,3" Margin="0" Click="Consola_Click">Ventana original</Button>
+              <TextBlock Text="{p:Textos 'Ocultar mensajes repetidos'}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+              <CheckBox x:Name="ChkRuido" IsChecked="True" Style="{StaticResource Llave}" AutomationProperties.Name="{p:Textos 'Ocultar mensajes repetidos'}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+              <Button Style="{StaticResource Boton}" Padding="9,3" Click="Limpiar_Click" Content="{p:Textos 'Limpiar'}"/>
+              <Button x:Name="BtnConsola" Style="{StaticResource Boton}" Padding="9,3" Margin="0" Click="Consola_Click" Content="{p:Textos 'Ventana original'}"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal">
               <p:Tallado Texto="Terminal" Tamano="15" VerticalAlignment="Center" Margin="0,0,14,0"/>
-              <RadioButton x:Name="AlServidor" Content="Servidor" GroupName="destino" IsChecked="True" Style="{StaticResource Segmento}" Padding="10,3"/>
-              <RadioButton x:Name="AlJuego" Content="Mi juego" GroupName="destino" Style="{StaticResource Segmento}" Padding="10,3" Checked="AlJuego_Checked"/>
+              <RadioButton x:Name="AlServidor" Content="{p:Textos 'Servidor'}" GroupName="destino" IsChecked="True" Style="{StaticResource Segmento}" Padding="10,3"/>
+              <RadioButton x:Name="AlJuego" Content="{p:Textos 'Mi juego'}" GroupName="destino" Style="{StaticResource Segmento}" Padding="10,3" Checked="AlJuego_Checked"/>
             </StackPanel>
           </DockPanel>
         </Border>
         <DockPanel DockPanel.Dock="Bottom" Margin="8,5,8,7">
-          <Button x:Name="BtnEnviar" DockPanel.Dock="Right" Style="{StaticResource Principal}" Margin="8,0,0,0" Click="Enviar_Click">Enviar</Button>
+          <Button x:Name="BtnEnviar" DockPanel.Dock="Right" Style="{StaticResource Principal}" Margin="8,0,0,0" Click="Enviar_Click" Content="{p:Textos 'Enviar'}"/>
           <WrapPanel x:Name="Rapidos" DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center"/>
-          <TextBox x:Name="TxtOrden" FontFamily="Consolas" FontSize="13" MaxLength="250" PreviewKeyDown="Orden_Tecla" AutomationProperties.Name="Comando"/>
+          <TextBox x:Name="TxtOrden" FontFamily="Consolas" FontSize="13" MaxLength="250" PreviewKeyDown="Orden_Tecla" AutomationProperties.Name="{p:Textos 'Comando'}"/>
         </DockPanel>
         <ListBox x:Name="Terminal" Background="Transparent" BorderThickness="0" FontFamily="Consolas" FontSize="12.5" Margin="4,3,0,0" SelectionMode="Extended"
                  VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.HorizontalScrollBarVisibility="Disabled" KeyDown="Terminal_Tecla" ScrollViewer.ScrollChanged="Terminal_Mueve">

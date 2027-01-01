@@ -1,0 +1,62 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later. Copyright (C) 2026 Anthonydaft */
+:root {
+  color-scheme: dark;
+  --hueco: #0e0d0c; --panel: #1d1b18; --borde: #0b0a09; --filo: #55524b; --texto: #eae3d2; --suave: #b8ae9a;
+  --acento: #ddb05a; --verde: #a3c27a; --rojo: #ee7f6c; --tinta: #1a1208;
+  --lado: max(14px, env(safe-area-inset-left), env(safe-area-inset-right));
+}
+* { box-sizing: border-box; min-width: 0; }
+html { height: 100%; -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100%; display: flex; flex-direction: column; background: linear-gradient(#0e0d0c66, #0e0d0c66), #151412 url(/muro.jpg) 0 0 / 360px; color: var(--texto); font: 16px/1.45 Bahnschrift, "Roboto Condensed", system-ui, sans-serif; overflow-x: clip; }
+h1, h2 { font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; font-weight: 700; line-height: 1.15; margin: 0; text-wrap: balance; }
+h1 { white-space: nowrap; font-size: 23px; color: #cfc8b8; text-shadow: 0 -1px #000, 0 1px #6e6a62; }
+h2 { font-size: 25px; overflow-wrap: anywhere; }
+h3 { font-size: 15px; font-weight: 600; color: var(--acento); margin: 22px 0 8px; }
+p { margin: 0 0 12px; } [hidden] { display: none !important; }
+
+header { display: flex; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) var(--lado) 8px; background: linear-gradient(#0003, #000c); border-bottom: 1px solid var(--borde); box-shadow: 0 1px #4a474055; }
+header span { margin-left: auto; font-size: 14px; color: var(--suave); text-align: right; } header span.mal { color: var(--rojo); }
+main { flex: 1; width: 100%; max-width: 760px; margin: 0 auto; padding: 16px var(--lado) 28px; }
+nav { position: sticky; bottom: 0; z-index: 2; display: flex; justify-content: center; gap: 1px; background: #100f0e; border-top: 1px solid var(--filo); padding-bottom: env(safe-area-inset-bottom); }
+nav button { flex: 1; max-width: 240px; min-height: 52px; border: 0; background: none; color: var(--suave); font: inherit; } nav button[aria-current=page] { color: var(--acento); box-shadow: inset 0 3px var(--acento); }
+
+button, input { font: inherit; touch-action: manipulation; }
+.placa { min-height: 46px; padding: 8px 16px; border: 1px solid var(--borde); border-radius: 3px; background: linear-gradient(#4c4943, #312f2b); color: var(--texto); box-shadow: inset 0 1px #8c888066, 0 1px 2px #000a; cursor: pointer; }
+.placa:active { filter: brightness(.82); } .placa:disabled { opacity: .45; cursor: default; }
+.placa.laton { background: linear-gradient(#d3a95a, #b58a41 55%, #8f6a2e); color: var(--tinta); font-weight: 600; }
+.placa.rojo { background: #7c2a1c url(/rojo.jpg) 0 0 / 210px; color: #fff3ec; text-shadow: 0 1px 2px #000; }
+.placa.corta { min-height: 44px; padding: 6px 12px; font-size: 15px; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+input { width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid #000; border-radius: 3px; background: var(--hueco); color: var(--texto); box-shadow: inset 0 2px 4px #000, 0 1px #56524a; font-size: 17px; }
+label { display: block; margin: 0 0 14px; } label span { display: block; margin-bottom: 5px; color: var(--suave); font-size: 15px; }
+
+/* Un servidor en la lista */
+.tarjeta { display: block; width: 100%; text-align: left; color: inherit; padding: 13px 14px 13px 17px; margin-bottom: 10px; border: 1px solid var(--borde); border-radius: 3px; background: linear-gradient(90deg, #1b1916f2, #1b1916cc), url(/losa.jpg) 0 0 / 420px; box-shadow: 0 0 0 1px #3c393355 inset, 0 2px 5px #0009; cursor: pointer; }
+.tarjeta.viva { background: radial-gradient(90% 190% at 0 50%, #c8641e66, #0000 70%), linear-gradient(90deg, #1b1916e6, #1b1916cc), url(/losa.jpg) 0 0 / 420px; }
+.fila { display: flex; align-items: center; gap: 10px; } .fila > :last-child { margin-left: auto; flex: none; }
+.tarjeta b { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; } .tarjeta small, .suave { color: var(--suave); font-size: 15px; } .tarjeta small { display: block; margin-top: 2px; }
+.luz { flex: none; width: 11px; height: 11px; border-radius: 50%; background: #5d594f; border: 1px solid #000; } .luz.encendido { background: var(--verde); box-shadow: 0 0 9px #a3c27a; } .luz.iniciando, .luz.deteniendo { background: var(--acento); box-shadow: 0 0 9px var(--acento); }
+.verde { color: var(--verde); }
+
+/* Dentro de un servidor */
+.cima { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 4px; } .cima .placa { margin-top: -5px; }
+.acciones { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 14px 0 0; } .acciones > :nth-child(3):last-child, .acciones > :only-child { grid-column: 1 / -1; }
+.cifras { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 6px 12px; margin: 16px 0 0; } .cifras div { font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; } .cifras span { display: block; font-size: 13px; font-weight: 400; color: var(--suave); }
+.lista { border-radius: 3px; background: #1b1916e6; border: 1px solid var(--borde); } .lista > * { padding: 9px 12px; border-top: 1px solid #0b0a09; box-shadow: inset 0 1px #3c393355; } .lista > :first-child { border-top: 0; box-shadow: none; } .lista b { font-weight: 600; overflow-wrap: anywhere; } .lista small { display: block; color: var(--suave); font-size: 14px; }
+.lista button.opcion { display: block; width: 100%; min-height: 48px; text-align: left; border-width: 1px 0 0; border-style: solid; border-color: #0b0a09; background: none; color: inherit; cursor: pointer; } .lista button.opcion:first-child { border-top: 0; } .lista button.opcion.puesto b { color: var(--acento); }
+
+.radar { position: relative; border: 1px solid var(--borde); box-shadow: 0 0 0 1px #4a4740; background: var(--hueco); }
+canvas { display: block; width: 100%; height: min(56vh, 96vw); touch-action: none; }
+.radar p { position: absolute; left: 8px; top: 8px; margin: 0; padding: 3px 8px; border-radius: 2px; background: #000c; font-size: 14px; max-width: calc(100% - 16px); pointer-events: none; }
+.radar p:empty { display: none; }
+.mandos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .placa[aria-pressed=true] { background: linear-gradient(#d3a95a, #8f6a2e); color: var(--tinta); }
+.leyenda { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 14px; color: var(--suave); } .leyenda i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+
+.registro { margin: 0; padding: 10px 12px; max-height: 50vh; overflow: auto; overscroll-behavior: contain; background: var(--hueco); border: 1px solid var(--borde); font: 13px/1.5 Consolas, "Roboto Mono", ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; } .registro .panel { color: var(--acento); } .mal { color: var(--rojo); }
+.sucesos { margin: 0; padding: 0; list-style: none; } .sucesos li { padding: 10px 12px; }
+
+dialog { width: min(92vw, 480px); max-height: 86vh; overflow: auto; padding: 20px 18px; color: var(--texto); background: linear-gradient(#1d1b18f5, #1d1b18f5), url(/losa.jpg); border: 1px solid #000; border-radius: 4px; box-shadow: 0 0 0 1px #6b675e inset, 0 12px 40px #000; } dialog::backdrop { background: #000b; }
+dialog .acciones { margin-top: 18px; } dialog h2 { font-size: 21px; margin-bottom: 12px; outline: 0; } dialog .lista { max-height: 52vh; overflow: auto; margin-top: 12px; }
+#nota { position: fixed; z-index: 3; left: 50%; bottom: calc(70px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 28px); padding: 10px 16px; border-radius: 3px; background: #000e; border: 1px solid var(--filo); visibility: hidden; } #nota.si { visibility: visible; } #nota.mal { border-color: var(--rojo); }
+.entrada { max-width: 420px; margin: 5vh auto 0; text-align: center; } .entrada img { width: 132px; height: 132px; } .entrada h2 { margin: 8px 0 10px; } .entrada form { text-align: left; margin-top: 20px; } .entrada button { width: 100%; } #codigo { text-transform: uppercase; letter-spacing: .18em; font-size: 22px; text-align: center; }
+@media (prefers-reduced-motion: no-preference) { .luz.iniciando, .luz.deteniendo { animation: late 1s infinite alternate; } @keyframes late { to { opacity: .35; } } }

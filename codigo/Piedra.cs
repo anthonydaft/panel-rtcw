@@ -70,10 +70,7 @@ public static class Fotos
 
     static void Cargar(Datos d, Edicion ed, string mod)
     {
-        IEnumerable<string> archivos = ed.EsEt ? [System.IO.Path.Combine(d.CarpetaEt, "etmain", "pak0.pk3")] : ed.PorRcon
-            ? Enumerable.Range(0, 7).Select(i => $"mp_pakmaps{i}.pk3").Prepend("mp_pak0.pk3").Select(a => System.IO.Path.Combine(d.CarpetaRtcw, "Main", a))
-            : (mod == "EE" ? new[] { @"EE\ee_assets_coop.pk3", @"EE\ee_assets.pk3" } : [@"coopmain\sp_pak_coop1.pk3"]).Select(a => System.IO.Path.Combine(d.CarpetaCoop, a));
-        foreach (var a in archivos.Where(File.Exists))
+        foreach (var a in ed.ArchivosDeFotos(d, mod).Where(File.Exists))
             try
             {
                 using var z = ZipFile.OpenRead(a);
@@ -139,8 +136,8 @@ public static class Fotos
 
 public partial class Ventana
 {
-    /// <summary>Ventana de aviso con el mismo aspecto que el resto. Devuelve el texto escrito, "" si no había campo, o null si se canceló.</summary>
-    string? Dialogo(string texto, string si, string? no, string? campo = null)
+    /// <summary>Ventana de aviso con el mismo aspecto que el resto. Devuelve el texto escrito, "" si no había campo, o null si se canceló. Con un tercer botón, su propio texto si fue ese.</summary>
+    string? Dialogo(string texto, string si, string? no, string? campo = null, string? otro = null)
     {
         var v = new Window { Owner = IsLoaded ? this : null, Title = "Panel Coop", Width = 430, SizeToContent = SizeToContent.Height, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = R("Fondo"), Foreground = R("Texto"), FontFamily = (FontFamily)FindResource("Letra"), FontSize = 13.5 };
@@ -150,16 +147,17 @@ public partial class Ventana
         ok.Click += (_, _) => v.DialogResult = true;
         var pie = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new(0, 20, 0, 0) };
         if (no != null) pie.Children.Add(new Button { Content = no, Style = E("Boton"), IsCancel = true, MinWidth = 96 });
+        bool fueOtro = false; if (otro != null) { var b = new Button { Content = otro, Style = E("Boton"), MinWidth = 96 }; b.Click += (_, _) => { fueOtro = true; v.DialogResult = true; }; pie.Children.Add(b); }
         pie.Children.Add(ok);
         v.Content = new Marco { Child = new StackPanel { Margin = new(20, 18, 20, 18), Children = { new TextBlock { Text = texto, TextWrapping = TextWrapping.Wrap, FontSize = 14.5 }, caja, pie } } };
         v.MouseLeftButtonDown += (_, _) => v.DragMove();
         v.Loaded += (_, _) => { if (campo != null) { caja.Focus(); caja.SelectAll(); } else ok.Focus(); };
         if (no == null) v.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) v.Close(); };
-        return v.ShowDialog() == true ? caja.Text.Trim() : null;
+        return v.ShowDialog() == true ? fueOtro ? otro : caja.Text.Trim() : null;
     }
-    void Avisar(string t) { Sonidos.Tocar(Son.Denegado); Dialogo(t, "Entendido", null); }
-    bool Sino(string t) => Dialogo(t, "Sí", "No") != null;
-    string? Preguntar(string titulo, string valor) => Dialogo(titulo, "Aceptar", "Cancelar", valor);
+    void Avisar(string t) { Sonidos.Tocar(Son.Denegado); Dialogo(t, Tr("Entendido"), null); }
+    bool Sino(string t) => Dialogo(t, Tr("Sí"), Tr("No")) != null;
+    string? Preguntar(string titulo, string valor) => Dialogo(titulo, Tr("Aceptar"), Tr("Cancelar"), valor);
 
     void Min_Click(object s, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     void Max_Click(object s, RoutedEventArgs e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
@@ -186,7 +184,7 @@ public partial class Ventana
         var b = new Button { Style = E("Boton"), Padding = new(0), Width = 186, Height = 122, Margin = new(0, 0, 10, 10), HorizontalContentAlignment = HorizontalAlignment.Stretch, IsEnabled = !ocupado, ToolTip = m.Paquete == "" ? m.Nombre : $"{m.Nombre}\n{m.Paquete}",
             Content = new Grid { Height = 118, Margin = new(1), ClipToBounds = true, Children = { new Rectangle { Fill = R("Hueco") }, foto, pie, num } } };
         if (nuevos.Contains(Clave(Ed, m))) ((Grid)b.Content).Children.Add(new Border { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Background = R("LatonLiso"), Padding = new(6, 2, 6, 3),
-            Child = new TextBlock { Text = "NUEVO", FontWeight = FontWeights.Bold, FontSize = 10.5, Foreground = R("Tinta") } });
+            Child = new TextBlock { Text = Tr("NUEVO"), FontWeight = FontWeights.Bold, FontSize = 10.5, Foreground = R("Tinta") } });
         AutomationProperties.SetName(b, m.Nombre);
         b.Click += (_, _) => { _ = ElegirMapa(m); };
         return b;

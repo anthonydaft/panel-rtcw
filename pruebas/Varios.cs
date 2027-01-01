@@ -41,6 +41,9 @@ static class Varios
         public async Task<string> Pedir(string o, int ms = 500) { int n; lock (Lineas) n = Lineas.Count; S.Enviar(o); await Task.Delay(ms + (P.Ed.PorRcon ? 900 : 200)); lock (Lineas) return string.Join("\n", Lineas.Skip(n)); }
     }
 
+    /// <summary>Los .cfg que genera el panel, que llevan contraseñas.</summary>
+    static List<string> Cfgs(List<Uno> l) => [.. l.SelectMany(u => (u.P.Ed.PorRcon ? [Servidor.CarpetaPropia(u.P.Ed, "", u.P.Espacio)] : new[] { Path.Combine(Servidor.BibliotecaDe(u.P.Espacio), "_daga") }).SelectMany(c => new[] { u.P.Ed.CfgServidor, "panel_srv.cfg" }.Select(n => Path.Combine(c, u.P.Ed.Principal, n)))).Where(File.Exists).Distinct()];
+
     static async Task<string> Nombre(int puerto)
     {
         for (int i = 0; i < 4; i++)
@@ -84,6 +87,8 @@ static class Varios
             ok("cada uno en su carpeta", l.GroupBy(u => (u.P.Ed, u.S.Espacio)).All(g => g.Count() == 1), string.Join(" ", l.Select(u => u.S.Espacio)));
             ok("cada uno en su mapa", l.All(u => u.S.Mapa == u.P.Mapa), string.Join(" ", l.Select(u => u.S.Mapa)));
             ok("cada uno dice su memoria y desde cuándo", l.All(u => u.S.Memoria > 20 << 20 && u.S.Desde != null), string.Join(" ", l.Select(u => $"{u.Nombre} {u.S.Memoria >> 20} MB")));
+            _ = l.Sum(u => u.S.Cpu); await Task.Delay(2000); var cpus = l.Select(u => u.S.Cpu).ToList(); ok("cada uno dice cuánto procesador usa", cpus.All(c => c is >= 0 and <= 100) && cpus.Any(c => c > 0), string.Join(" ", cpus.Select(c => $"{c:0.0} %")));
+            ok("con el servidor encendido, su .cfg está", Cfgs(l).Count >= l.Count, null);
             ok("el panel los reconoce como suyos", Servidor.Propios.Count == l.Count, null);
             if (l.Count > 4) ok("dos descargas rápidas, cada una en su puerto", l[4].S.PuertoReparto > 0 && l[5].S.PuertoReparto > 0 && l[4].S.PuertoReparto != l[5].S.PuertoReparto, $"{l[4].S.PuertoReparto} {l[5].S.PuertoReparto}");
             ok("el segundo del coop no escribe en la carpeta del juego", l[1].Lineas.Any(x => x.Contains("_s2")) || File.Exists(Path.Combine(Servidor.BibliotecaDe(2), "_daga", "coopmain", "panel_coop.cfg")), null);
@@ -117,6 +122,7 @@ static class Varios
             carpetas = [.. l.Where(u => u.P.Ed.PorRcon).Select(u => Servidor.CarpetaPropia(u.P.Ed, "", u.P.Espacio))];
             t.Restart(); await Task.WhenAll(l.Where(o => o.S.Estado != Estado.Apagado).Select(o => o.S.Detener()));
             ok("detener todos a la vez", l.All(o => o.S.Estado == Estado.Apagado) && Servidor.Propios.IsEmpty, $"{t.Elapsed.TotalSeconds:n1} s");
+            ok("al apagarlos no quedan contraseñas en claro en sus .cfg", Cfgs(l).Count == 0, string.Join(" ", Cfgs(l)));
             ok("ninguno se dio por caído al detenerlo", l.Sum(o => o.Caidas) == 1, null);
             ok("el archivo del juego sigue intacto", Daga.Compatible(Path.Combine(co.Falso, "coopmain")), null);
             Lugares.Borrar(l[1].P, ""); ok("al eliminar el perfil desaparece su carpeta y el juego sigue", !Directory.Exists(Servidor.BibliotecaDe(2)) && File.Exists(Path.Combine(co.Falso, "coopmain", "sp_pak_coop1.pk3")), null);

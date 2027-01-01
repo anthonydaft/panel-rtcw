@@ -145,7 +145,7 @@ public static class Territorio
     /// <summary>Cadenas de variables que llevan de un mapa o una campaña a la siguiente, como los "cycle" del juego.</summary>
     public static string CfgRotacion(Perfil p)
     {
-        var orden = Edicion.Et.OrdenMapa(p.Trucos); var modo = p.Valor("g_gametype"); bool sigue = p.Valor(Rotacion) != "0";
+        var orden = Juegos.Et.OrdenMapa(p.Trucos); var modo = p.Valor("g_gametype"); bool sigue = p.Valor(Rotacion) != "0";
         // ET: Legacy carga una configuración pública que pisaría las opciones elegidas en el panel.
         return "set g_customConfig \"\"\r\n" + string.Concat(Mapas.Select((m, i) => $"set panel_r{i} \"set g_gametype {modo}; {orden} {m.Id}; set nextmap vstr panel_r{(i + 1) % Mapas.Length}\"\r\n"))
             + string.Concat(campanas.Select((c, i) => $"set panel_c{i} \"campaign {c}; set nextcampaign vstr panel_c{(sigue ? 1 - i : i)}\"\r\n"));

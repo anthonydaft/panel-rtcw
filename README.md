@@ -1,10 +1,12 @@
-# Panel RTCW 2.2.1
+# Panel RTCW 2.7.0
 
-**Tus servidores de Wolfenstein, con botones en vez de `.bat` y `.cfg`.** Panel en español para Windows que enciende, configura y vigila servidores de **RealRTCW Coop**, del **multijugador de Return to Castle Wolfenstein** y de **Wolfenstein: Enemy Territory**.
+**Tus servidores de Wolfenstein, con botones en vez de `.bat` y `.cfg`.** Panel para Windows, en español e inglés, que enciende, configura y vigila servidores de **RealRTCW Coop**, del **multijugador de Return to Castle Wolfenstein** y de **Wolfenstein: Enemy Territory**.
 
 ### [Descargar la última versión](../../releases/latest)
 
 Gratis, libre (GPL v3) y sin que tus amigos instalen nada.
+
+*In English: a free Windows panel to run RealRTCW Coop, RTCW multiplayer and Enemy Territory servers with buttons instead of `.bat` and `.cfg` files. The installer and the panel start in English unless your Windows is in Spanish; change it any time in Settings.*
 
 ![Mapa en vivo: el desembarco de Beach Invasion, con cada jugador como un punto que se mueve](imagenes/mapa-en-vivo.gif)
 
@@ -14,8 +16,8 @@ Gratis, libre (GPL v3) y sin que tus amigos instalen nada.
 
 | A mano | Con el panel |
 |---|---|
-| Editar `.cfg` y recordar cientos de variables | Botones y casillas explicados en español |
-| Una ventana negra por cada servidor | Un tablero con todos: jugadores, ping, memoria y puerto |
+| Editar `.cfg` y recordar cientos de variables | Botones y casillas explicados, en español o en inglés |
+| Una ventana negra por cada servidor | Un tablero con todos: jugadores, ping, procesador, memoria y puerto |
 | No saber dónde está cada uno | El mapa en vivo, en tiempo real |
 | Buscar el nombre técnico de cada mapa | Mapas con su foto: un clic y se cambia |
 | Dos servidores que chocan por el puerto | El panel les da carpeta y puerto propios |
@@ -27,6 +29,23 @@ Gratis, libre (GPL v3) y sin que tus amigos instalen nada.
 De los tres juegos y todos juntos. Cada perfil es un servidor, con su carpeta, sus baneos y su terminal. Si uno se cae, se vuelve a abrir solo.
 
 ![Tablero con los tres juegos encendidos a la vez](imagenes/servidores.jpg)
+
+### Siguen sin la ventana
+Cierra el panel y tus servidores continúan: los lleva un programa pequeño que se queda junto al reloj y se cierra solo cuando no hace falta. En la página **Automático**:
+- **Tareas:** encender, apagar o reiniciar un servidor a una hora, o hacer una copia de seguridad. Si hay jugadores dentro, se les avisa en el chat, se espera a que salgan o se deja para otro día.
+- **Avisos en el teléfono, en Discord o en Windows:** si un servidor se cae, y si quieres, cuando entra alguien. Llevan el nombre del servidor y lo que pasó, nunca contraseñas ni direcciones, y solo se envían a donde tú digas.
+- **Actividad:** qué pasó y quién lo pidió.
+
+La ventana y ese programa hablan por un canal interno de Windows que solo admite a tu usuario: para eso no se abre ningún puerto.
+
+### Desde el móvil
+En la página **Móvil** enciendes una web para el navegador del teléfono, sin instalar nada: ves tus servidores, quién juega y el mapa en vivo, y puedes encender, apagar, reiniciar, cambiar de mapa o expulsar.
+- **Apagada de serie.** Solo atiende a tu red de casa o a una VPN, nunca a quien llega directo de internet.
+- **Cada teléfono, con tu permiso:** escanea un QR que vale una vez y caduca a los cinco minutos. Eliges si puede manejar o solo mirar, y se lo quitas cuando quieras.
+- **Sin sorpresas:** desde el teléfono no se ven ni se cambian contraseñas u opciones, y no hay consola.
+- **El aviso del navegador:** la conexión va cifrada, pero el certificado lo hace tu propio PC y no una empresa, así que la primera vez el navegador avisa.
+
+Lejos de casa hace falta una VPN como Tailscale en el PC y en el teléfono.
 
 ### Mapa en vivo
 Dónde está cada jugador, bot o enemigo, hacia dónde mira y cuánta salud le queda. Acerca con la rueda, arrastra o haz clic en alguien para seguirlo. Los planos se dibujan desde tus propios archivos del juego.
@@ -70,6 +89,11 @@ La lista completa que da el motor, con buscador y explicaciones. Y siempre a man
 
 ![Buscador de comandos y variables](imagenes/comandos.jpg)
 
+### Tus perfiles, a salvo
+- **Copia de seguridad diaria** de perfiles, ajustes y baneos. Se restaura con un botón.
+- **Contraseñas cifradas** con tu usuario de Windows. En otro PC se recupera todo menos ellas; si falta la de entrar, el servidor no se enciende abierto sin avisarte.
+- **Perfiles para compartir** en un archivo, sin contraseñas ni direcciones. Al importar uno ajeno solo entra lo que el panel conoce.
+
 ### Y además
 - **Entrar a jugar:** abre el juego y te mete en tu servidor, con tus ajustes y teclas.
 - Contraseñas, baneos, mensajes y expulsiones desde el panel.
@@ -82,11 +106,11 @@ La lista completa que da el motor, con buscador y explicaciones. Y siempre a man
 - Los juegos que quieras administrar: RealRTCW con Return to Castle Wolfenstein (Steam o GOG) y, si quieres, [Enemy Territory](https://store.steampowered.com/app/1873030/), que es gratis. El panel **no incluye** ningún archivo de los juegos: lee las fotos y los sonidos de tu propia copia.
 
 ## Instalar
-Descarga `PanelRTCW-Instalador-2.2.1.exe` desde la sección [Releases](../../releases/latest) y ábrelo. No pide permisos de administrador y el instalador no descarga nada. Se quita desde *Configuración > Aplicaciones*.
+Descarga `PanelRTCW-Instalador-2.7.0.exe` desde la sección [Releases](../../releases/latest) y ábrelo. No pide permisos de administrador y el instalador no descarga nada. Se quita desde *Configuración > Aplicaciones*.
 
 El archivo no tiene firma digital, así que Windows puede avisar de "editor desconocido": pulsa **Más información > Ejecutar de todas formas**. Puedes comprobar que es el original comparando su SHA-256 con el de la página de la versión.
 
-Instalación sin ventanas: `PanelRTCW-Instalador-2.2.1.exe /silencioso /carpeta="C:\Ruta" /sinescritorio`
+Instalación sin ventanas: `PanelRTCW-Instalador-2.7.0.exe /silencioso /carpeta="C:\Ruta" /sinescritorio`
 
 ## Jugar por internet
 Cada servidor necesita su puerto UDP abierto en tu router, o un túnel o VPN. La descarga rápida de Enemy Territory usa además un puerto web (27960 TCP) mientras ese servidor está encendido: solo entrega los `.pk3` que usa la partida, nunca los del juego original ni otros archivos, y se puede apagar en *Red y rendimiento*.
@@ -96,11 +120,15 @@ Con el SDK de .NET 10 en Windows:
 
     powershell -ExecutionPolicy Bypass -File instalador\crear.ps1
 
+El código está en cinco partes: `nucleo` (lo común, sin Windows y sin nombrar ningún juego), `juegos` (un adaptador por juego), `agente` (lo que lleva los servidores, las tareas, los avisos y la página para el móvil), `windows` (lo propio del sistema) y `codigo` (la ventana). Para añadir un juego se escribe su adaptador, una clase derivada de `Edicion`, y se registra en `juegos/Juegos.cs`.
+
+Los textos se escriben en español en el código y se traducen en `idiomas`: `en.json` para el panel y `en.comandos.json` para las explicaciones de comandos. Para añadir un idioma se copian esos dos archivos con su código (por ejemplo `de.json`), se traduce la parte derecha y se agrega a la lista de `nucleo/Idioma.cs`. Una prueba avisa si queda un texto sin traducir.
+
 Los cuchillos, las torretas, "Armas normales" y el mapa en vivo del coop son la lógica del servidor (`qagame`) de [RealRTCW-Coop](https://github.com/wolfetplayer/RealRTCW-Coop) (commit `9bc5397`) con el lanzamiento de [RealRTCW](https://github.com/wolfetplayer/RealRTCW) y los cambios del panel. Su código completo está en `daga/fuente`, con los cambios marcados "Panel RTCW", y se compila con `daga\compilar.bat` (Visual Studio 2022 con C++).
 
 Las pruebas de Enemy Territory que abren el juego usan copias, indicadas en `PANELRTCW_ET`, `PANELRTCW_ETL` y `PANELCOOP_PRUEBA`.
 
-Pruebas: `pruebas\probar.bat` (añade `--varios`, `--vivo`, `--planos`, `--et`, `--motor`, `--juego`, `--estres`, `--mapas` o `--anadidos`).
+Pruebas: `pruebas\probar.bat`. Sin opciones no necesita los juegos; es lo que se ejecuta en GitHub con cada cambio (añade `--varios`, `--vivo`, `--planos`, `--et`, `--motor`, `--juego`, `--estres`, `--mapas` o `--anadidos`).
 
 ## Licencia
 Copyright (C) 2026 Anthonydaft

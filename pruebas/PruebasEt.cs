@@ -56,7 +56,7 @@ static class PruebasEt
 
         var dir = Path.Combine(Path.GetTempPath(), "PanelEtReparto"); if (Directory.Exists(dir)) Directory.Delete(dir, true); Directory.CreateDirectory(dir);
         foreach (var f in new[] { "pak0.pk3", "PAK1.PK3", "mp_bin.pk3", "mapa.pk3", "secreto.txt" }) File.WriteAllText(Path.Combine(dir, f), new string('x', 200_000) + f);
-        var lista = Reparto.Lista(("etmain", dir)); ok("reparto: solo los .pk3 que no son del juego original", lista.Keys is { Count: 1 } && lista.ContainsKey("etmain/mapa.pk3"), string.Join(", ", lista.Keys));
+        var lista = JuegoTerritorio.Repartible(("etmain", dir)); ok("reparto: solo los .pk3 que no son del juego original", lista.Keys is { Count: 1 } && lista.ContainsKey("etmain/mapa.pk3"), string.Join(", ", lista.Keys));
         using (var r = new Reparto(0, () => lista))
         {
             var a = await Web(r.Puerto, "GET /etmain/mapa.pk3 HTTP/1.1\r\nHost: x\r\n\r\n"); ok("reparto: entrega el archivo entero", a.StartsWith("HTTP/1.1 200") && a.EndsWith("mapa.pk3") && a.Length > 200_000, a.Length.ToString());

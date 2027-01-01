@@ -134,9 +134,9 @@ static class Estres
             ok("explica los archivos dañados, disfrazados y a medias", suelto.Problemas.Length == 3 && suelto.Problemas.Any(p => p.Contains("RAR")) && suelto.Problemas.Any(p => p.Contains("sin terminar")) && h.EnCurso, string.Join(" | ", suelto.Problemas));
             ok("mod en su carpeta, con piezas en varios archivos y su modo nuevo", M("isla") is { Mod: "mimod", Paquete: "Mi mod" } && h.Paquetes.Any(p => p.Modos.Contains(("9", "Supervivencia"))), null);
             ok("Workshop: carpeta externa y mod", M("oasis9") is { Mod: "ET" } o9 && o9.Raiz.EndsWith("777") && M("manor") is { Mod: "" } mn && mn.Raiz.EndsWith("777"), null);
-            var lib = Contenido.Unir(Path.Combine(raiz, "lib"), coop, M("oasis9")!);
+            var lib = JuegoCoop.Unir(Path.Combine(raiz, "lib"), coop, M("oasis9")!);
             ok("une juego y Workshop con enlaces, sin copiar", File.Exists(Path.Combine(lib, "ET", "a.pk3")) && File.Exists(Path.Combine(lib, "coopmain", "b.pk3")) && File.Exists(Path.Combine(lib, "coopmain", "bin.pk3")), null);
-            File.Delete(Path.Combine(ws, "777", "coopmain", "b.pk3")); Contenido.Unir(Path.Combine(raiz, "lib"), coop, M("oasis9")!);
+            File.Delete(Path.Combine(ws, "777", "coopmain", "b.pk3")); JuegoCoop.Unir(Path.Combine(raiz, "lib"), coop, M("oasis9")!);
             ok("si se borra del Workshop, desaparece de la unión y el original no se toca", !File.Exists(Path.Combine(lib, "coopmain", "b.pk3")) && File.Exists(Path.Combine(ws, "777", "ET", "a.pk3")) && File.Exists(Path.Combine(coop, "coopmain", "bin.pk3")), null);
             var hm = Contenido.Buscar(d, Edicion.Mp);
             ok("multijugador: acepta los suyos y descarta los de campaña", hm.Mapas.Any(m => m.Id == "mp_duelo") && hm.Mapas.Any(m => m.Id == "te_x") && hm.Mapas.All(m => m.Id != "zzz"), null);

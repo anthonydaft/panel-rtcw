@@ -2,20 +2,10 @@
 // Copyright (C) 2026 Anthonydaft
 namespace PanelCoop;
 
-public enum Tipo { Interruptor, Lista, Texto, Clave, Numero }
-/// <summary>Cuándo surte efecto un cambio con el servidor encendido.</summary>
-public enum Aplica { EnVivo, ReiniciarMapa, ReiniciarServidor }
-
-public record Opcion(string Cvar, string Nombre, string Ayuda, Tipo Tipo, string Defecto, Aplica Aplica, string Seccion,
-    (string Valor, string Texto)[]? Lista = null, bool Arranque = false);
-
-/// <param name="Raiz">Carpeta externa de donde sale (Workshop, descargas); vacía si el juego ya lo ve.</param>
-/// <param name="Foto">Archivo .pk3 y entrada de su foto, separados por |.</param>
-public record Mapa(string Id, string Nombre, string Mod, string Raiz = "", string Foto = "", string Paquete = "");
-
+/// <summary>Opciones, mapas y trucos de RealRTCW Coop; las del juego de cada persona valen también para el multijugador.</summary>
 public static class Catalogo
 {
-    public const string Trucos = "@trucos";
+    public const string Trucos = Comunes.Trucos;
     const Aplica V = Aplica.EnVivo, M = Aplica.ReiniciarMapa, S = Aplica.ReiniciarServidor;
     const Tipo I = Tipo.Interruptor, L = Tipo.Lista, T = Tipo.Texto, C = Tipo.Clave, N = Tipo.Numero;
 
@@ -148,11 +138,4 @@ public static class Catalogo
     /// <summary>En el coop hay uno más, que añade la lógica del panel: armas y munición sin miras, explosivos ni objetos de misión.</summary>
     public const string ArmasNormales = "give normal";
     public static readonly (string Cmd, string Nombre, string Tecla)[] TeclasCoop = [.. Teclas[..3], (ArmasNormales, "Armas normales", "F10"), .. Teclas[3..]];
-
-    public static readonly (string Id, string Texto, string[] Args)[] RedCliente =
-    [
-        ("", "No tocar", []),
-        ("rapida", "Internet rápido", ["rate", "90000", "snaps", "40", "cl_maxpackets", "125"]),
-        ("lenta", "Internet lento", ["rate", "12000", "snaps", "20", "cl_maxpackets", "30"]),
-    ];
 }

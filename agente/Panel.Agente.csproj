@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- El programa que lleva los servidores, los avisos y las tareas. No depende de Windows ni de la ventana. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>PanelCoop</RootNamespace>
+    <SatelliteResourceLanguages>es</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="../nucleo/Panel.Nucleo.csproj" /></ItemGroup>
+  <!-- La página para el móvil: el servidor web de .NET y los archivos que entrega. -->
+  <ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /></ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="web/*" LogicalName="web/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../codigo/arte/muro.jpg;../codigo/arte/losa.jpg;../codigo/arte/laton.jpg;../codigo/arte/rojo.jpg" LogicalName="web/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup><Using Include="PanelCoop.Idioma" Static="true" /></ItemGroup>
+</Project>

@@ -13,18 +13,12 @@ public partial class App : Application
     {
         DispatcherUnhandledException += (_, e) =>
         {
-            Anotar(e.Exception);
-            MessageBox.Show(e.Exception.Message + "\n\nQuedó anotado en errores.log.", "Panel RTCW - error");
+            Programa.Anotar(e.Exception);
+            MessageBox.Show(e.Exception.Message + Tr("\n\nQuedó anotado en errores.log."), Tr("Panel RTCW - error"));
             e.Handled = true;
         };
-        AppDomain.CurrentDomain.UnhandledException += (_, e) => Anotar(e.ExceptionObject);
-        TaskScheduler.UnobservedTaskException += (_, e) => { Anotar(e.Exception); e.SetObserved(); };
-    }
-
-    static void Anotar(object error)
-    {
-        try { System.IO.File.AppendAllText(System.IO.Path.Combine(Rutas.Datos, "errores.log"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {error}\n\n"); }
-        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { }
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => Programa.Anotar(e.ExceptionObject);
+        TaskScheduler.UnobservedTaskException += (_, e) => { Programa.Anotar(e.Exception); e.SetObserved(); };
     }
 
     protected override void OnStartup(StartupEventArgs e)
@@ -36,7 +30,7 @@ public partial class App : Application
         {
             // Si el .exe se actualizó mientras el panel seguía abierto, traerlo al frente mostraría la versión vieja.
             var vieja = System.Diagnostics.Process.GetProcessesByName(System.Diagnostics.Process.GetCurrentProcess().ProcessName).Any(EsVieja);
-            if (vieja) MessageBox.Show("Tienes abierta una versión anterior del panel.\n\nCiérrala y vuelve a abrir este para usar la nueva.", "Panel RTCW - versión nueva", MessageBoxButton.OK, MessageBoxImage.Information);
+            if (vieja) MessageBox.Show(Tr("Tienes abierta una versión anterior del panel.\n\nCiérrala y vuelve a abrir este para usar la nueva."), Tr("Panel RTCW - versión nueva"), MessageBoxButton.OK, MessageBoxImage.Information);
             var h = FindWindow(null, "Panel RTCW");
             if (h != 0) { ShowWindow(h, 9); SetForegroundWindow(h); }
             Environment.Exit(0);
@@ -48,7 +42,7 @@ public partial class App : Application
     {
         try
         {
-            return p.Id != Environment.ProcessId && p.StartTime < System.IO.File.GetLastWriteTime(Environment.ProcessPath!)
+            return p.Id != Environment.ProcessId && p.MainWindowHandle != 0 && p.StartTime < System.IO.File.GetLastWriteTime(Environment.ProcessPath!)
                 && string.Equals(System.IO.Path.GetDirectoryName(p.MainModule?.FileName), System.IO.Path.GetDirectoryName(Environment.ProcessPath), StringComparison.OrdinalIgnoreCase);
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { return false; }

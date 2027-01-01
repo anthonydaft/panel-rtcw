@@ -2683,7 +2683,13 @@ qboolean AICast_ScriptAction_ChangeLevel( cast_state_t *cs, char *params ) {
 
 	// Only get allies.
 	player = GetFirstValidAlliedPlayer( qtrue );
-	if ( !player ) {
+
+	// Panel RTCW: maps ask for this only once. "end" does it 15 seconds after the last boss dies, and if everybody was down
+	// at that moment nothing happened and the server stayed on that map forever. In coop a fallen team still goes on.
+	if ( !player && g_gametype.integer <= GT_COOP ) {
+		player = GetFirstValidAlliedPlayer( qfalse );
+	}
+	if ( !player && g_gametype.integer != GT_COOP ) {
 		return qtrue;  // get out of here
 	}
 

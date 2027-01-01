@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Un adaptador por juego, con sus opciones, mapas y comandos. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>PanelCoop</RootNamespace>
+    <SatelliteResourceLanguages>es</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="../nucleo/Panel.Nucleo.csproj" /></ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="comandos.txt;comandos_mp.txt;comandos_et.txt;panel_mapa.lua" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../idiomas/*.json" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../daga/qagame_daga.dll" LogicalName="qagame_daga.dll" />
+    <EmbeddedResource Include="../multi/qagame_multi.dll" LogicalName="qagame_multi.dll" />
+  </ItemGroup>
+  <ItemGroup><Using Include="PanelCoop.Idioma" Static="true" /></ItemGroup>
+</Project>

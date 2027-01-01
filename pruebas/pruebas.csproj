@@ -1,9 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
-  <ItemGroup>
-    <Compile Include="../codigo/Opciones.cs;../codigo/Perfil.cs;../codigo/Servidor.cs;../codigo/Juego.cs;../codigo/Edicion.cs;../codigo/Sonidos.cs;../codigo/Contenido.cs;../codigo/Rutas.cs;../codigo/Daga.cs;../codigo/Pantalla.cs;../codigo/Territorio.cs;../codigo/EtLegacy.cs;../codigo/Reparto.cs;../codigo/Lugares.cs;../codigo/EnVivo.cs;../codigo/Plano.cs" />
-    <EmbeddedResource Include="../codigo/comandos.txt;../codigo/comandos_mp.txt;../codigo/comandos_et.txt;../codigo/panel_mapa.lua" LogicalName="%(Filename)%(Extension)" />
-    <EmbeddedResource Include="../daga/qagame_daga.dll" LogicalName="qagame_daga.dll" />
-    <EmbeddedResource Include="../multi/qagame_multi.dll" LogicalName="qagame_multi.dll" />
-  </ItemGroup>
+  <ItemGroup><Compile Include="../codigo/Pantalla.cs" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../nucleo/Panel.Nucleo.csproj" /><ProjectReference Include="../juegos/Panel.Juegos.csproj" /><ProjectReference Include="../agente/Panel.Agente.csproj" /><ProjectReference Include="../windows/Panel.Plataforma.Windows.csproj" /></ItemGroup>
+  <ItemGroup><Using Include="PanelCoop.Idioma" Static="true" /></ItemGroup>
+  <!-- El analizador de C# que ya trae el SDK de .NET: lee el código para encontrar textos sin traducir. -->
+  <ItemGroup><Reference Include="$(MSBuildToolsPath)/Roslyn/bincore/Microsoft.CodeAnalysis.dll" /><Reference Include="$(MSBuildToolsPath)/Roslyn/bincore/Microsoft.CodeAnalysis.CSharp.dll" /></ItemGroup>
 </Project>

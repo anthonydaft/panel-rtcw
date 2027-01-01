@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Anthonydaft
 using System.IO;
 using System.IO.Compression;
-using System.Runtime.InteropServices;
 
 namespace PanelCoop;
 
@@ -15,6 +14,10 @@ public enum Son { Aceptar, Volver, Encima, Denegado }
 public static class Sonidos
 {
     static Dictionary<Son, byte[]> listos = [];
+
+    /// <summary>De dónde se pueden tomar.</summary>
+    public static readonly (string Id, string Texto)[] Fuentes = [("real", "RealRTCW"), ("clasico", "RTCW original"), ("no", "Sin sonido")];
+    public static Task Preparar(Datos d) => Preparar(d.CarpetaCoop, d.CarpetaRtcw, d.Sonido, d.NivelVolumen);
 
     /// <summary>Estilo "real" (RealRTCW), "clasico" (RTCW original) o "no".</summary>
     public static Dictionary<Son, byte[]> Leer(string coop, string rtcw, string estilo, double volumen)
@@ -68,7 +71,7 @@ public static class Sonidos
             if (id == 0x61746164)                                                                                                        // "data"
             {
                 if (!pcm) return null;
-                // Windows lo toca directo de la memoria: el recolector no debe moverlo.
+                // El sistema lo toca directo de la memoria: el recolector no debe moverlo.
                 var fijo = GC.AllocateUninitializedArray<byte>(w.Length, pinned: true); w.CopyTo(fijo, 0);
                 for (int i = p; i + 1 < Math.Min(w.Length, p + (long)largo); i += 2) BitConverter.TryWriteBytes(fijo.AsSpan(i), (short)Math.Clamp(BitConverter.ToInt16(w, i) * volumen, short.MinValue, short.MaxValue));
                 return fijo;
@@ -81,21 +84,20 @@ public static class Sonidos
     public static async Task Preparar(string coop, string rtcw, string estilo, double volumen)
     {
         var nuevos = await Task.Run(() => Leer(coop, rtcw, estilo, volumen));
-        PlaySound(0, 0, 0);          // calla lo que suene antes de soltar su memoria
+        Sonar(null);          // calla lo que suene antes de soltar su memoria
         listos = nuevos;
     }
 
     static long pulsado = -10000, encima = -10000;
 
-    /// <summary>Windows toca un sonido a la vez: el de pasar por encima nunca corta al de pulsar.</summary>
+    /// <summary>Suena uno a la vez: el de pasar por encima nunca corta al de pulsar.</summary>
     public static bool Tocar(Son s)
     {
         var ahora = Environment.TickCount64;
         if (s == Son.Encima) { if (ahora - pulsado < 350 || ahora - encima < 45) return false; encima = ahora; } else pulsado = ahora;
-        return listos.TryGetValue(s, out var w) && Lanzar(w);
+        return listos.TryGetValue(s, out var w) && Sonar(w);
     }
 
-    static bool Lanzar(byte[] w) => PlaySound(Marshal.UnsafeAddrOfPinnedArrayElement(w, 0), 0, 0x0007);   // memoria, sin esperar, sin pitido de Windows
-
-    [DllImport("winmm", EntryPoint = "PlaySoundW")] static extern bool PlaySound(IntPtr sonido, IntPtr modulo, uint como);
+    /// <summary>Cómo suena en este sistema: recibe un WAV en memoria fija, o null para callar. Sin poner, no suena.</summary>
+    public static Func<byte[]?, bool> Sonar = _ => false;
 }

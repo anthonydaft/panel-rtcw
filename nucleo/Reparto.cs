@@ -9,7 +9,7 @@ using System.Text.RegularExpressions;
 namespace PanelCoop;
 
 /// <summary>
-/// Servidor web mínimo para la descarga rápida de Enemy Territory. Solo entrega los .pk3 de la lista que se le da:
+/// Servidor web mínimo para la descarga rápida. Solo entrega los .pk3 de la lista que se le da:
 /// no busca en el disco, no lista carpetas y no acepta nada más que leer.
 /// </summary>
 public sealed class Reparto : IDisposable
@@ -18,7 +18,7 @@ public sealed class Reparto : IDisposable
     readonly TcpListener oye; readonly Func<IReadOnlyDictionary<string, string>> lista; readonly CancellationTokenSource fin = new(); int abiertas;
     public int Puerto { get; }
 
-    /// <param name="lista">"legacy/archivo.pk3" → ruta real. Se consulta en cada pedido porque el contenido puede cambiar.</param>
+    /// <param name="lista">"carpeta/archivo.pk3" → ruta real. Se consulta en cada pedido porque el contenido puede cambiar.</param>
     public Reparto(int puerto, Func<IReadOnlyDictionary<string, string>> lista)
     {
         this.lista = lista; oye = new TcpListener(IPAddress.Any, puerto) { ExclusiveAddressUse = true };
@@ -26,12 +26,12 @@ public sealed class Reparto : IDisposable
         _ = Task.Run(Atender);
     }
 
-    /// <summary>Lo que se puede repartir. Los pak del juego original tienen dueño: nunca se comparten.</summary>
-    public static Dictionary<string, string> Lista(params (string Nombre, string Carpeta)[] carpetas)
+    /// <param name="propio">Los archivos del juego original tienen dueño: nunca se comparten.</param>
+    public static Dictionary<string, string> Lista(Func<string, bool> propio, params (string Nombre, string Carpeta)[] carpetas)
     {
         var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var (n, c) in carpetas.Where(x => Directory.Exists(x.Carpeta)))
-            foreach (var f in Directory.GetFiles(c, "*.pk3").Where(f => !Regex.IsMatch(Path.GetFileName(f), @"^(pak\d|mp_bin)\.pk3$", RegexOptions.IgnoreCase))) d[$"{n}/{Path.GetFileName(f)}"] = f;
+            foreach (var f in Directory.GetFiles(c, "*.pk3").Where(f => !propio(Path.GetFileName(f)))) d[$"{n}/{Path.GetFileName(f)}"] = f;
         return d;
     }
 

@@ -891,10 +891,15 @@ GetFirstValidAlliedPlayer
 ================
 */
 gentity_t *GetFirstValidAlliedPlayer( qboolean checkHealth ) {
-	gentity_t *entity = GetFirstValidPlayer( checkHealth );
+	gentity_t *trav;
+	int i;
 
-	if ( entity && G_IsClientOnTeam( entity, TEAM_BLUE ) ) {
-		return entity;
+	// Panel RTCW: look at every player. It used to look only at the first one, so a spectator in the first slot
+	// hid the allies behind him.
+	for ( trav = g_entities, i = 0; i < g_maxclients.integer; i++, trav++ ) {
+		if ( IsPlayerEnt( trav ) && !( checkHealth && trav->health <= 0 ) && G_IsClientOnTeam( trav, TEAM_BLUE ) ) {
+			return trav;
+		}
 	}
 	return NULL;
 }

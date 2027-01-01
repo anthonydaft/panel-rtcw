@@ -24,11 +24,12 @@ public record Renglon(string Texto, Brush Color);
 
 public partial class Ventana : Window
 {
-    readonly Datos datos = Datos.Cargar();
+    Datos datos = Datos.Cargar();
+    readonly ClienteAgente agente = new(Programa.AbrirAgente);
     /// <summary>Un puesto por perfil usado; todos pueden estar encendidos a la vez. "yo" es el que se ve en la ventana.</summary>
     readonly Dictionary<Perfil, Puesto> puestos = [];
     Puesto yo = null!;
-    Servidor servidor => yo.Servidor;
+    ServidorRemoto servidor => yo.Servidor;
     ObservableCollection<Renglon> renglones => yo.Renglones;
     readonly List<string> historial = [];
     readonly DispatcherTimer guardar = new() { Interval = TimeSpan.FromMilliseconds(500) };
@@ -52,13 +53,14 @@ public partial class Ventana : Window
     Puesto De(Perfil p)
     {
         if (puestos.TryGetValue(p, out var ya)) return ya;
-        var n = puestos[p] = new Puesto(p);
-        n.Servidor.Linea += l => Dispatcher.BeginInvoke(() => LlegoLinea(n, l));
-        n.Servidor.Cambio += () => Dispatcher.BeginInvoke(() => { if (!n.Activo) n.Pendiente = Aplica.EnVivo; PintarEstado(); });
-        n.Servidor.Caida += c => Dispatcher.BeginInvoke(() => SeCayo(n, c));
-        Escribir("Terminal lista. Inicia el servidor y escribe aquí cualquier comando, igual que en la ventana del .bat.", "Suave", n);
+        var n = puestos[p] = new Puesto(p, agente.De(p.Id)); var s = n.Servidor;
+        void Linea(string l, string? color) => Dispatcher.BeginInvoke(() => { if (color == null) LlegoLinea(n, l); else Escribir(l, color, n); });
+        void Cambio() => Dispatcher.BeginInvoke(() => { if (!n.Activo) n.Pendiente = Aplica.EnVivo; PintarEstado(); });
+        s.Linea += Linea; s.Cambio += Cambio; n.Soltar = () => { s.Linea -= Linea; s.Cambio -= Cambio; };
+        Escribir(Bienvenida, "Suave", n);
         return n;
     }
+    static string Bienvenida => Tr("Terminal lista. Inicia el servidor y escribe aquí cualquier comando, igual que en la ventana del .bat.");
     void Elegir(Perfil p)
     {
         var antes = yo; yo = De(p);
@@ -68,7 +70,7 @@ public partial class Ventana : Window
     }
     IEnumerable<Puesto> Activos => puestos.Values.Where(p => p.Servidor.Estado != Estado.Apagado);
 
-    static readonly Dictionary<string, string> Iconos = new() { ["Servidores"] = "\uE80A", ["EnVivo"] = "\uE81D", ["Partida"] = "\uE7C1", ["Mapas"] = "\uE707", ["Reglas"] = "\uE82D", ["Trucos"] = "\uE945", ["Acceso"] = "\uE72E", ["Red"] = "\uE968", ["Jugadores"] = "\uE716", ["Contenido"] = "\uE7B8", ["Bots"] = "\uE99A", ["MiJuego"] = "\uE7FC", ["Avanzado"] = "\uE721", ["Ajustes"] = "\uE713" };
+    static readonly Dictionary<string, string> Iconos = new() { ["Servidores"] = "\uE80A", ["EnVivo"] = "\uE81D", ["Automatico"] = "\uE823", ["Movil"] = "\uE8EA", ["Partida"] = "\uE7C1", ["Mapas"] = "\uE707", ["Reglas"] = "\uE82D", ["Trucos"] = "\uE945", ["Acceso"] = "\uE72E", ["Red"] = "\uE968", ["Jugadores"] = "\uE716", ["Contenido"] = "\uE7B8", ["Bots"] = "\uE99A", ["MiJuego"] = "\uE7FC", ["Avanzado"] = "\uE721", ["Ajustes"] = "\uE713" };
 
     static readonly HashSet<string> deVolver = ["No", "Cancelar", "Quitar", "Quitar todos", "Eliminar", "Expulsar", "Banear", "Detener servidor", "Salir del servidor", "Parar demo", "Limpiar"];
 
@@ -79,7 +81,7 @@ public partial class Ventana : Window
         if (e.RoutedEvent == ButtonBase.ClickEvent && s == yaSono) { yaSono = null; return; }
         yaSono = e.RoutedEvent == ButtonBase.ClickEvent ? null : s;
         if (s is RepeatButton) return;      // las flechas y el fondo de las barras de desplazamiento
-        Sonidos.Tocar(s is ButtonBase { Content: string t } b && (deVolver.Contains(t) || AutomationProperties.GetName(b) is "Cerrar ventana" or "Minimizar ventana") ? Son.Volver : Son.Aceptar);
+        Sonidos.Tocar(s is ButtonBase { Content: string t } b && (deVolver.Any(v => Tr(v) == t) || b.Tag as string == "volver") ? Son.Volver : Son.Aceptar);
     }
     static object? yaSono;
     static bool sonidoEncima;
@@ -94,7 +96,7 @@ public partial class Ventana : Window
         ultimoPunto = p;
         Sonidos.Tocar(Son.Encima);
     }
-    Task PrepararSonidos() => Sonidos.Preparar(datos.CarpetaCoop, datos.CarpetaRtcw, datos.Sonido, datos.NivelVolumen);
+    Task PrepararSonidos() => Sonidos.Preparar(datos);
 
     public Ventana()
     {
@@ -113,17 +115,16 @@ public partial class Ventana : Window
             b.Checked += async (_, _) => await CambiarEdicion(e);
             Ediciones.Children.Add(b);
         }
-        PrepararEdicion();
-        foreach (var (t, c) in new[] { ("Estado", "status"), ("Reiniciar mapa", "map_restart 0"), ("Información", "serverinfo") })
-        {
-            var b = Boton(t, () => Ordenar(c)); b.Padding = new(9, 5, 9, 5); Rapidos.Children.Add(b);
-        }
-        siguiente = Boton("Siguiente mapa", () => { if (Ed.EsEt) _ = ElegirMapa(Ed.Mapas[(Array.FindIndex(Ed.Mapas, m => m.Id == servidor.Mapa) + 1) % Ed.Mapas.Length]); else Ordenar("vstr nextmap"); }); siguiente.Padding = new(9, 5, 9, 5); siguiente.Visibility = Ed.PorRcon ? Visibility.Visible : Visibility.Collapsed; Rapidos.Children.Add(siguiente);
+        PrepararEdicion(); PonerRapidos();
         pulso.Tick += (_, _) => PintarTablero(); pulso.Start(); ojeada.Tick += (_, _) => Mirar();
         AllowDrop = true;
         reposo.Tick += (_, _) => { reposo.Stop(); busqueda = BuscarContenido(); };
         guardar.Tick += (_, _) => { guardar.Stop(); Persistir(); };
-        PintarEstado(); Dibujar();
+        PintarEstado(); Dibujar(); EscucharAgente();
+        // El PC se apaga: no es momento de preguntar. El agente termina bien los servidores.
+        Application.Current.SessionEnding += (_, _) => { if (cerrando) return; cerrando = true; Terminar(); };
+        try { Respaldos.Hoy(datos); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException) { Escribir(Tr("No pude hacer la copia de seguridad de hoy. ") + Rutas.Explicar(ex), "Rojo"); }
+        if (datos.Aviso != "") { Escribir(datos.Aviso, "Rojo"); ContentRendered += (_, _) => Avisar(datos.Aviso); }
     }
 
     /// <summary>La ventana nace con un tamaño fijo; aquí se recorta a lo que deja libre la pantalla donde aparece.</summary>
@@ -145,6 +146,25 @@ public partial class Ventana : Window
     [DllImport("user32", EntryPoint = "GetMonitorInfoW")] static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo i);
 
     Button? siguiente;
+    void PonerRapidos()
+    {
+        Rapidos.Children.Clear();
+        foreach (var (t, c) in new[] { (Tr("Estado"), "status"), (Tr("Reiniciar mapa"), "map_restart 0"), (Tr("Información"), "serverinfo") })
+        {
+            var b = Boton(t, () => Ordenar(c)); b.Padding = new(9, 5, 9, 5); Rapidos.Children.Add(b);
+        }
+        siguiente = Boton(Tr("Siguiente mapa"), () => { if (Ed.OrdenSiguiente is { } orden) Ordenar(orden); else _ = ElegirMapa(Ed.Mapas[(Array.FindIndex(Ed.Mapas, m => m.Id == servidor.Mapa) + 1) % Ed.Mapas.Length]); }); siguiente.Padding = new(9, 5, 9, 5); siguiente.Visibility = Ed.ConSiguiente ? Visibility.Visible : Visibility.Collapsed; Rapidos.Children.Add(siguiente);
+    }
+
+    /// <summary>Todo lo que se ve pasa al otro idioma sin cerrar nada; los servidores siguen como estaban.</summary>
+    void CambiarIdioma(string id)
+    {
+        var antes = Bienvenida; datos.Idioma = id; Idioma.Poner(id); Textos.Avisar(); agente.Soltar("idioma", new { id });
+        // Lo ya escrito en la terminal es historia y se queda como estaba; solo se renueva el saludo.
+        foreach (var r in puestos.Values.Select(p => p.Renglones)) if (r.Count > 0 && r[0].Texto == antes) r[0] = r[0] with { Texto = Bienvenida };
+        foreach (var (b, e) in Ediciones.Children.Cast<RadioButton>().Zip(Edicion.Todas)) { b.Content = e.Etiqueta; b.ToolTip = e.Nombre; }
+        PonerRapidos(); PrepararEdicion(); Guardar(); Dibujar(); PintarEstado();
+    }
 
     /// <summary>Rehace el menú, los perfiles y los mapas para el juego elegido.</summary>
     void PrepararEdicion()
@@ -155,11 +175,11 @@ public partial class Ventana : Window
         if (!Ed.Paginas.Contains(pagina)) pagina = "Partida";
         foreach (var n in Ed.Paginas)
         {
-            var b = new RadioButton { Content = n switch { "Acceso" => "Contraseñas y acceso", "Avanzado" => "Todos los comandos", "MiJuego" => "Mi juego", "EnVivo" => "Mapa en vivo", "Red" => "Red y rendimiento", _ => n }, Tag = Iconos[n], Style = E("Nav"), GroupName = "nav", IsChecked = n == pagina };
+            var b = new RadioButton { Content = Tr(n switch { "Acceso" => "Contraseñas y acceso", "Avanzado" => "Todos los comandos", "MiJuego" => "Mi juego", "EnVivo" => "Mapa en vivo", "Automatico" => "Automático", "Movil" => "Móvil", "Red" => "Red y rendimiento", _ => n }), Tag = Iconos[n], Style = E("Nav"), GroupName = "nav", IsChecked = n == pagina };
             b.Checked += (_, _) => { pagina = n; Desplaza.ScrollToTop(); Dibujar(); };
             Nav.Children.Add(b);
         }
-        if (siguiente != null) siguiente.Visibility = Ed.PorRcon ? Visibility.Visible : Visibility.Collapsed;
+        if (siguiente != null) siguiente.Visibility = Ed.ConSiguiente ? Visibility.Visible : Visibility.Collapsed;
         BtnConsola.Visibility = Ed.PorRcon ? Visibility.Collapsed : Visibility.Visible;
         LlenarPerfiles();
         VigilarContenido();
@@ -170,7 +190,7 @@ public partial class Ventana : Window
         await Dispatcher.Yield();      // deja terminar el clic antes de abrir un aviso
         if (nueva == Ed) return;
         VerServidor(datos.Perfiles.FirstOrDefault(p => p.Edicion == nueva.Id && p.Nombre == datos.UltimoPerfil.GetValueOrDefault(nueva.Id)) ?? datos.Perfiles.First(p => p.Edicion == nueva.Id));
-        if (Activos.Any(p => p.Perfil.Ed != Ed)) Escribir($"Ahora manejas {Ed.Nombre}. Lo que dejaste encendido sigue funcionando: míralo en Servidores.", "Acento"); else Escribir($"Ahora manejas {Ed.Nombre}.", "Acento");
+        if (Activos.Any(p => p.Perfil.Ed != Ed)) Escribir(Tr($"Ahora manejas {Ed.Nombre}. Lo que dejaste encendido sigue funcionando: míralo en Servidores."), "Acento"); else Escribir(Tr($"Ahora manejas {Ed.Nombre}."), "Acento");
     }
 
     /// <summary>Pasa la ventana a otro servidor, del juego que sea, sin tocar los que estén encendidos.</summary>
@@ -196,20 +216,20 @@ public partial class Ventana : Window
     {
         var (t, c) = servidor.Estado switch
         {
-            Estado.Encendido => ("Servidor encendido", "Verde"), Estado.Iniciando => ("Iniciando...", "Acento"),
-            Estado.Deteniendo => ("Deteniendo...", "Acento"), _ => ("Servidor apagado", "Suave"),
+            Estado.Encendido => (Tr("Servidor encendido"), "Verde"), Estado.Iniciando => (Tr("Iniciando..."), "Acento"),
+            Estado.Deteniendo => (Tr("Deteniendo..."), "Acento"), _ => (Tr("Servidor apagado"), "Suave"),
         };
         var demas = Activos.Count(p => p != yo && p.Activo);
-        TxtEstado.Text = t; Luz.Fill = R(c); TxtMas.Text = demas == 0 ? "" : demas == 1 ? "·  y otro más encendido" : $"·  y otros {demas} encendidos";
+        TxtEstado.Text = t; Luz.Fill = R(c); TxtMas.Text = demas == 0 ? "" : demas == 1 ? Tr("·  y otro más encendido") : Tr($"·  y otros {demas} encendidos");
         // La antorcha del dintel se enciende con el servidor. Una sola transición: no gasta nada después.
         var brasa = servidor.Estado is Estado.Encendido ? 1.0 : servidor.Estado == Estado.Iniciando ? .45 : 0;
         if (brasa != fuego) { fuego = brasa; Antorcha.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(brasa, TimeSpan.FromMilliseconds(700))); }
         var id = Activo ? servidor.Mapa : perfil.Mapa;
         var nombre = mapas.FirstOrDefault(m => m.Id == id)?.Nombre ?? id;
         TxtDetalle.Text = servidor.Estado == Estado.Encendido
-            ? $"{nombre} ({id})  ·  {servidor.Jugadores.Count} de {perfil.Valor(Ed.Cupo)} jugadores  ·  puerto {servidor.Puerto}"
-            : $"Mapa elegido: {nombre} ({id})";
-        BtnEncender.Content = Activo ? "Detener servidor" : "Iniciar servidor";
+            ? Tr($"{nombre} ({id})  ·  {servidor.Jugadores.Count} de {perfil.Valor(Ed.Cupo)} jugadores  ·  puerto {servidor.Puerto}")
+            : Tr($"Mapa elegido: {nombre} ({id})");
+        BtnEncender.Content = Activo ? Tr("Detener servidor") : Tr("Iniciar servidor");
         
         BtnEncender.IsEnabled = !ocupado && servidor.Estado != Estado.Deteniendo;
         BtnReiniciar.IsEnabled = Rapidos.IsEnabled = BtnConsola.IsEnabled = servidor.Estado == Estado.Encendido && !ocupado;
@@ -221,29 +241,28 @@ public partial class Ventana : Window
     void PintarAviso()
     {
         string? texto = null, boton = null;
-        if (Ed.Carpeta(datos) == "" || Ed.Base(datos) == "") (texto, boton) = ("Falta indicar dónde está el juego.", "Abrir Ajustes");
+        if (Ed.Carpeta(datos) == "" || Ed.Base(datos) == "") (texto, boton) = (Tr("Falta indicar dónde está el juego."), Luego("Abrir Ajustes"));
         else if (servidor.Estado == Estado.Encendido && pendiente != Aplica.EnVivo)
             (texto, boton) = pendiente == Aplica.ReiniciarMapa
-                ? ("Hay cambios que se aplican al reiniciar el mapa. Se pierde el avance en ese mapa.", "Reiniciar mapa")
-                : ("Hay cambios que se aplican al reiniciar el servidor. Los jugadores tendrán que volver a entrar.", "Reiniciar servidor");
+                ? (Tr("Hay cambios que se aplican al reiniciar el mapa. Se pierde el avance en ese mapa."), Luego("Reiniciar mapa"))
+                : (Tr("Hay cambios que se aplican al reiniciar el servidor. Los jugadores tendrán que volver a entrar."), Luego("Reiniciar servidor"));
         else if (perfil.Valor("dedicated") == "2" && perfil.Trucos && perfil.Valor("g_password") == "")
-            (texto, boton) = ("El servidor saldrá en la lista pública con trucos y sin contraseña: cualquiera podrá entrar y usarlos.", "Revisar acceso");
-        else if (Ed.EsEt && !Activo && perfil.Bots && !EtLegacy.Es(Ed.Carpeta(datos))) (texto, boton) = datos.EtDeSteam && EtLegacy.Es(datos.CarpetaEtl)
-            ? ("Este perfil usa bots, pero elegiste el servidor de Steam, que no los tiene.", "Abrir Ajustes") : ("Este perfil usa bots y hace falta ET: Legacy.", TextoLegacy);
-        else if (sinVer > 0 && pagina != "Mapas") (texto, boton) = (sinVer == 1 ? "Hay 1 mapa nuevo." : $"Hay {sinVer} mapas nuevos.", "Ver mapas");
+            (texto, boton) = (Tr("El servidor saldrá en la lista pública con trucos y sin contraseña: cualquiera podrá entrar y usarlos."), Luego("Revisar acceso"));
+        else if (!Activo && Ed.AvisoAntesDeEncender(datos, perfil) is { } antes) (texto, boton) = antes;
+        else if (sinVer > 0 && pagina != "Mapas") (texto, boton) = (sinVer == 1 ? Tr("Hay 1 mapa nuevo.") : Tr($"Hay {sinVer} mapas nuevos."), Luego("Ver mapas"));
         Aviso.Visibility = texto == null ? Visibility.Collapsed : Visibility.Visible;
-        TxtAviso.Text = texto; BtnAviso.Content = boton;
+        TxtAviso.Text = texto; BtnAviso.Tag = boton; BtnAviso.Content = boton == null ? null : Tr(boton);
     }
 
     async void Aviso_Click(object s, RoutedEventArgs e)
     {
-        switch (BtnAviso.Content)
+        switch (BtnAviso.Tag)
         {
             case "Reiniciar mapa": pendiente = Aplica.EnVivo; Ordenar("map_restart 0"); PintarAviso(); break;
             case "Reiniciar servidor": await Reiniciar(yo); break;
             case "Revisar acceso": Ir("Acceso"); break;
-            case TextoLegacy: await BajarLegacy(); break;
             case "Ver mapas": grupoMapas = mapas.Where(m => nuevos.Contains(Clave(Ed, m))).Select(GrupoDe).LastOrDefault() ?? ""; sinVer = 0; PintarAviso(); Ir("Mapas"); break;
+            case string t when Ed.Componente(datos) is { } c && c.Boton == t: await Bajar(Ed, c); break;
             default: Ir("Ajustes"); break;
         }
     }
@@ -255,11 +274,11 @@ public partial class Ventana : Window
     {
         var x = de ?? yo;
         if (x.Ocupado) return;
-        x.Ocupado = true; PintarEstado();
+        x.Pedido = true; PintarEstado();
         try { await f(); }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or Win32Exception)
         { var t = Rutas.Explicar(ex); Escribir(t, "Rojo", x); Avisar(x == yo ? t : $"{x.Perfil.Nombre} ({x.Perfil.Ed.Etiqueta}):\n{t}"); }
-        finally { x.Ocupado = false; PintarEstado(); }
+        finally { x.Pedido = false; PintarEstado(); }
     }
 
     /// <summary>El mapa de un perfil, también si es de otro juego que el que se ve ahora.</summary>
@@ -272,55 +291,19 @@ public partial class Ventana : Window
         return (await Task.Run(() => Contenido.Buscar(datos, ed))).Mapas.FirstOrDefault(m => m.Id == id) ?? new Mapa(id, id, "");
     }
 
-    async Task Arrancar(Puesto x)
+    /// <summary>Encender lo hace el agente, que lee perfiles.json: antes hay que guardar lo que se acabe de cambiar.</summary>
+    async Task Arrancar(Puesto x, bool reiniciar = false)
     {
         if (cerrando) return;
-        var (perfil, servidor, Ed) = (x.Perfil, x.Servidor, x.Perfil.Ed);
-        void Escribir(string t, string color) => this.Escribir(t, color, x);
-        var mapa = await MapaDe(perfil, perfil.Mapa);
-        foreach (var t in Lugares.Separar(perfil, datos.Perfiles, [.. Activos.Where(p => p != x).Select(p => p.Servidor)])) Escribir(t, "Acento");
-        Persistir(); x.Pendiente = Aplica.EnVivo;
-        Escribir($"Iniciando {mapa.Nombre} ({mapa.Id})...", "Acento"); AvisarCampana(x, mapa);
-        var antes = servidor.Biblioteca + servidor.Mod;
-        var (ed, carpeta, rtcw) = (Ed, Ed.Carpeta(datos), Ed.Base(datos));
-        servidor.Anfitrion = Anfitrion(perfil);
-        await servidor.Iniciar(carpeta, rtcw, perfil, mapa);
-        var (faltas, ajenos) = await Task.Run(() => Contenido.Faltas(ed, carpeta, rtcw));
-        foreach (var f in ajenos) Escribir(f, "Suave");
-        foreach (var f in faltas) Escribir(f, "Rojo");
-        if (faltas.Count > 0) Escribir("El servidor encendió, pero algún mapa puede fallar. En Steam: clic derecho en el juego > Propiedades > Archivos instalados > Verificar.", "Rojo");
-        if (Ed.EsEt)
-        {
-            if (!EtLegacy.Es(carpeta)) Escribir("Usas el servidor original de Steam: no tiene bots ni algunas opciones." + (EtLegacy.Es(datos.CarpetaEtl) ? "" : " En Ajustes puedes descargar ET: Legacy."), "Suave");
-            if (servidor.PuertoReparto > 0) Escribir($"Descarga rápida lista en {servidor.Anfitrion}, puerto TCP {servidor.PuertoReparto}. Para internet, abre en tu router ese puerto TCP y el {perfil.Valor("net_port")} UDP.", "Suave");
-        }
-        if (perfil.ConLogica && !servidor.ConLogica) Escribir("Este mapa o tu versión del coop trae otra lógica: ahí no valen las torretas siempre listas ni \"Armas normales\"" + (perfil.ConDaga ? ", y los cuchillos se lanzan como en el coop, con " + datos.TeclaCuchillo + "." : "."), "Acento");
-        if (antes != servidor.Biblioteca + servidor.Mod && Juego.Abierto) Escribir("Este mapa usa otro contenido: cierra tu juego y pulsa \"Entrar a jugar\" para verlo.", "Acento");
+        Persistir(); x.Pendiente = Aplica.EnVivo; var s = x.Servidor; var antes = s.Biblioteca + s.Mod;
+        await (reiniciar ? s.Reiniciar() : s.Encender());
+        if (mirado == x) s.Mirar(true);
+        if (antes != s.Biblioteca + s.Mod && Juego.Abierto) Escribir(Tr("Este mapa usa otro contenido: cierra tu juego y pulsa \"Entrar a jugar\" para verlo."), "Acento", x);
     }
-    void AvisarCampana(Puesto x, Mapa m)
-    {
-        var (perfil, Ed) = (x.Perfil, x.Perfil.Ed);
-        if (Ed.EsEt && Territorio.Inicio(m, perfil.Valor("g_gametype")) is var i && i != m) Escribir($"En modo Campaña se empieza siempre por el primer mapa: {i.Nombre}.", "Suave", x);
-        if (Ed.EsEt && Ed.Modo(m.Id, perfil.Valor("g_gametype")) != perfil.Valor("g_gametype")) Escribir($"{m.Nombre} no admite el modo elegido: se juega en Objetivos.", "Suave", x);
-    }
-    Task Reiniciar(Puesto x) => Ocupar(async () => { await x.Servidor.Detener(); await Arrancar(x); }, x);
+    Task Reiniciar(Puesto x) => Ocupar(() => Arrancar(x, true), x);
     Task Alternar(Puesto x) => Ocupar(x.Activo ? x.Servidor.Detener : () => Arrancar(x), x);
     async void Encender_Click(object s, RoutedEventArgs e) => await Alternar(yo);
     async void Reiniciar_Click(object s, RoutedEventArgs e) => await Reiniciar(yo);
-
-    async void SeCayo(Puesto x, int codigo)
-    {
-        var (perfil, caidas) = (x.Perfil, x.Caidas);
-        void Escribir(string t, string color) => this.Escribir(t, color, x);
-        Escribir($"El servidor se cerró solo (código {codigo}).", "Rojo");
-        caidas.RemoveAll(c => c < DateTime.Now.AddMinutes(-1));
-        caidas.Add(DateTime.Now);
-        if (!perfil.Relanzar || cerrando) return;
-        if (caidas.Count > 3) { Escribir("Se cayó varias veces seguidas, así que no lo vuelvo a abrir. Prueba con otro mapa u opciones.", "Rojo"); return; }
-        var ultimo = await MapaDe(perfil, x.Servidor.Mapa);
-        if (ultimo.Raiz != "" || perfil.Ed.Mapas.Contains(ultimo)) perfil.Mapa = ultimo.Id;
-        await Ocupar(() => Arrancar(x), x);
-    }
 
     async Task ElegirMapa(Mapa m)
     {
@@ -331,41 +314,41 @@ public partial class Ventana : Window
         if (servidor.Estado != Estado.Encendido) return;
         await Ocupar(async () =>
         {
-            Escribir($"Cambiando a {m.Nombre} ({m.Id})...", "Acento", x); AvisarCampana(x, m);
-            if (x.Pendiente != Aplica.ReiniciarServidor && await servidor.CambiarMapaEnVivo(m, perfil)) { x.Pendiente = Aplica.EnVivo; return; }
-            await servidor.Detener(); await Arrancar(x);
+            Persistir(); var antes = servidor.Biblioteca + servidor.Mod;
+            await servidor.CambiarMapa(m.Id, x.Pendiente == Aplica.ReiniciarServidor); x.Pendiente = Aplica.EnVivo;
+            if (mirado == x) servidor.Mirar(true);
+            if (antes != servidor.Biblioteca + servidor.Mod && Juego.Abierto) Escribir(Tr("Este mapa usa otro contenido: cierra tu juego y pulsa \"Entrar a jugar\" para verlo."), "Acento", x);
         }, x);
         if (pagina == "Mapas") Dibujar();
     }
 
     void Jugar_Click(object s, RoutedEventArgs e)
     {
-        var clasico = Ed.EsMp && datos.ClienteClasico; var et = Ed.Cliente(datos);
-        if (Ed.EsEt && et == null) { Avisar("No encuentro Enemy Territory para jugar. Instálalo gratis desde Steam o descarga ET: Legacy en Ajustes."); return; }
-        var carpeta = et?.Carpeta ?? (clasico ? datos.CarpetaRtcw : Ed.Carpeta(datos));
-        var exe = Path.Combine(carpeta, et?.Exe ?? (clasico ? "WolfMP.exe" : Ed.ExeCliente));
-        if (!File.Exists(exe)) { Avisar($"No encuentro {Path.GetFileName(exe)}. Revisa Ajustes."); return; }
-        if (servidor.Estado != Estado.Encendido) { Avisar("Primero inicia el servidor."); return; }
-        if (Juego.Abierto) { Avisar("El juego ya está abierto. Ciérralo o usa el comando reconnect."); return; }
+        var l = Ed.Lanzar(datos, servidor);
+        if (l.Falta != null) { Avisar(l.Falta); return; }
+        var carpeta = l.Carpeta; var exe = Path.Combine(carpeta, l.Exe);
+        if (!File.Exists(exe)) { Avisar(Tr($"No encuentro {Path.GetFileName(exe)}. Revisa Ajustes.")); return; }
+        if (servidor.Estado != Estado.Encendido) { Avisar(Tr("Primero inicia el servidor.")); return; }
+        if (Juego.Abierto) { Avisar(Tr("El juego ya está abierto. Ciérralo o usa el comando reconnect.")); return; }
         try { PrepararJuego(); Juego.OlvidarCierre(); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Avisar(Rutas.Explicar(ex)); return; }
         var psi = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = carpeta };
         void Set(string k, string v) { psi.ArgumentList.Add("+set"); psi.ArgumentList.Add(k); psi.ArgumentList.Add(v); }
-        if (Ed.EsEt) Set("fs_basepath", Servidor.Ruta(carpeta, carpeta)); else if (!clasico) Set("fs_steampath", Servidor.Ruta(datos.CarpetaRtcw, carpeta));
+        foreach (var (k, v) in l.Variables ?? []) Set(k, v);
         // Abrirlo ya con el mod evita que el juego se reinicie al entrar y pierda las teclas y la contraseña.
         if (servidor.Mod != "") Set("fs_game", servidor.Mod);
         if (servidor.Biblioteca != "") Set("fs_basepath", Servidor.Ruta(servidor.Biblioteca, carpeta));
-        if (!clasico) Set("logfile", "2");
+        if (l.Obedece) Set("logfile", "2");
         if (Juego.Prueba != null) { Set("fs_homepath", Juego.Prueba); Set("r_fullscreen", "0"); Set("r_mode", "3"); Set("s_volume", "0"); Set("s_musicvolume", "0"); Set("in_nograb", "1"); }
-        if (!clasico && Juego.Sonido(Ed) is { } son) Set("s_alDriver", son);
+        if (l.Obedece && Ed.BibliotecaDeSonido is { } son) Set("s_alDriver", son);
         if (perfil.Valor("g_password") is { Length: > 0 } clave) Set("password", Perfil.Limpiar(clave));
-        var red = Catalogo.RedCliente.First(r => r.Id == perfil.RedCliente).Args;
+        var red = Comunes.RedCliente.First(r => r.Id == perfil.RedCliente).Args;
         for (int i = 0; i < red.Length; i += 2) Set(red[i], red[i + 1]);
         // Los gráficos se leen antes que el .cfg, así que van también aquí. El motor admite 32 órdenes.
         foreach (var (k, v) in datos.AjustesDe(Ed).Where(x => Ed.Entradas.Any(e => !e.Servidor && e.Reinicia && e.Nombre.Equals(x.Key, StringComparison.OrdinalIgnoreCase))).Take(18)) Set(k, Perfil.Limpiar(v));
-        if (!clasico) { psi.ArgumentList.Add("+exec"); psi.ArgumentList.Add(Juego.Config); }
+        if (l.Obedece) { psi.ArgumentList.Add("+exec"); psi.ArgumentList.Add(Juego.Config); }
         psi.ArgumentList.Add("+connect"); psi.ArgumentList.Add("127.0.0.1:" + servidor.Puerto);
-        try { if (Process.Start(psi) is { } pj) VigilarJuego(pj, yo); Escribir("Abriendo el juego y entrando a tu servidor..." + (Ed.EsEt ? " Elige equipo y cierra esa pantalla: hasta entonces el juego no recibe órdenes del panel." : ""), "Acento"); }
+        try { if (Process.Start(psi) is { } pj) VigilarJuego(pj, yo); Escribir(Tr("Abriendo el juego y entrando a tu servidor...") + l.Aviso, "Acento"); }
         catch (Win32Exception ex) { Avisar(ex.Message); }
     }
 
@@ -378,8 +361,8 @@ public partial class Ventana : Window
             try { await p.WaitForExitAsync(t.Token); } catch (OperationCanceledException) { return; }
             if (p.ExitCode == 0 || cerrando) return;
             var log = (Directory.Exists(Juego.Documentos) ? Directory.GetFiles(Juego.Documentos, x.Perfil.Ed.Registro, SearchOption.AllDirectories) : []).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
-            Escribir($"El juego se cerró solo al abrirse (código {p.ExitCode:X}). Vuelve a pulsar \"Entrar a jugar\"; si se repite, su registro dice en qué paso se quedó" + (log == null ? "." : ": " + log), "Rojo", x);
-            Avisar("El juego se cerró solo al abrirse. Los detalles están en la terminal.");
+            Escribir(Tr($"El juego se cerró solo al abrirse (código {p.ExitCode:X}). Vuelve a pulsar \"Entrar a jugar\"; si se repite, su registro dice en qué paso se quedó") + (log == null ? "." : ": " + log), "Rojo", x);
+            Avisar(Tr("El juego se cerró solo al abrirse. Los detalles están en la terminal."));
         }
     }
 
@@ -402,18 +385,14 @@ public partial class Ventana : Window
     void LlegoLinea(Puesto x, string l)
     {
         if (x.Captura != null && x.Filtro(l)) { x.Captura.Add(l); return; }
+        Pintar(x, l);
+    }
+    void Pintar(Puesto x, string l)
+    {
         if (l.Trim() == "") return;
-        if (l.StartsWith("Loading: maps/") && l.EndsWith(".ents") || l.StartsWith("InitGame:") || x.Perfil.Ed.EsEt && l.StartsWith("Server: ")) _ = ReponerGravedad(x);
         if (ChkRuido.IsChecked == true && Regex.IsMatch(l, @"^(\*{10}|Userinfo: |Writing session file |voice: |Medic_Revive: |Item: |Resolving |master\.\S+ resolved|Sending heartbeat|Hitch warning|WARNING: main/|is not correct|legitimate RTCW|ClientUserinfoChanged|ClientConnect:|ClientBegin:|Rcon from 127|execing panel_|(set )?g_panelMap|GL_EXT|Item: |IP6?: |C:\\.*\.pk3 )")) return;
         Escribir(l, Regex.IsMatch(l, "error|can't find|couldn't load|signal 11|bad ", RegexOptions.IgnoreCase) ? "Rojo"
             : Regex.IsMatch(l, @"^(broadcast|say|Server:|Kill:)|entered the game|connected", RegexOptions.IgnoreCase) ? "Verde" : "Texto", x);
-    }
-
-    /// <summary>Cada mapa vuelve a poner la gravedad en 800 al cargar, así que se reenvía la del perfil.</summary>
-    async Task ReponerGravedad(Puesto x)
-    {
-        await Task.Delay(2500);
-        if (x.Activo && x.Perfil.Valor("g_gravity") is var g && g != "800") x.Servidor.Enviar($"set g_gravity \"{Perfil.Limpiar(g)}\"");
     }
 
     async void Ordenar(string orden)
@@ -425,7 +404,7 @@ public partial class Ventana : Window
         {
             await AlJuegoVa(orden); return;
         }
-        if (servidor.Estado != Estado.Encendido) { Escribir("El servidor está apagado: inícialo para enviar comandos.", "Rojo"); return; }
+        if (servidor.Estado != Estado.Encendido) { Escribir(Tr("El servidor está apagado: inícialo para enviar comandos."), "Rojo"); return; }
         Escribir("> " + orden, "Acento");
         var m = Regex.Match(orden, @"^(coopdevmap|coopmap|devmap|spdevmap|spmap|map)\s+(\w+)$", RegexOptions.IgnoreCase);
         if (m.Success && mapas.FirstOrDefault(x => x.Id.Equals(m.Groups[2].Value, StringComparison.OrdinalIgnoreCase)) is { } mapa) { await ElegirMapa(mapa); return; }
@@ -464,26 +443,30 @@ public partial class Ventana : Window
         Copiar(string.Join("\r\n", renglones.Where(sel.Contains).Select(r => r.Texto)));
     }
     void Limpiar_Click(object s, RoutedEventArgs e) => renglones.Clear();
-    // Aparte: puede tener que esperar a que otro servidor termine de leer una orden.
-    void Consola_Click(object s, RoutedEventArgs e) => _ = Task.Run(servidor.MostrarConsola);
+    void Consola_Click(object s, RoutedEventArgs e) => servidor.MostrarConsola();
     static void Copiar(string t) { try { if (t != "") Clipboard.SetText(t); } catch (System.Runtime.InteropServices.COMException) { } }
 
     // ---------- cambios de opciones ----------
 
     void Pendiente(Aplica a) { if (servidor.Estado == Estado.Encendido && a > pendiente) pendiente = a; }
 
+    /// <summary>La persona volvió a poner, o quitó a propósito, una contraseña que no se pudo leer.</summary>
+    void Repuesta(Opcion o) { if (perfil.Perdidas.RemoveWhere(k => k.Equals(o.Cvar, StringComparison.OrdinalIgnoreCase)) > 0) Guardar(); }
+
     void Cambiar(Opcion o, string valor)
     {
         if (cargando) return;
+        if (valor != "") Repuesta(o);
         if (Ed.Ajustar(o.Cvar, valor) is var justo && justo != valor) { valor = justo; Dispatcher.BeginInvoke(Dibujar); }
         if (perfil[o] == valor) return;
         perfil[o] = valor; Guardar();
+        var efecto = Ed.AlCambiar(o, perfil, servidor);
         if (servidor.Estado == Estado.Encendido)
         {
-            // Las opciones de la lógica del panel no son variables del motor: van con su propio nombre.
-            if (o.Cvar is Daga.Opcion or Daga.Torretas)
+            // Algunas opciones no son variables del motor sino del panel: van con su propio nombre.
+            if (efecto.DelPanel)
             {
-                if (servidor.ConLogica) Escribir($"> {o.Nombre}: {(valor == "1" ? "sí" : "no")}", "Acento"); else if (perfil.ConLogica) Pendiente(Aplica.ReiniciarServidor);
+                if (efecto.YaVale) Escribir($"> {o.Nombre}: {(valor == "1" ? Tr("sí") : Tr("no"))}", "Acento"); else if (efecto.Reiniciar) Pendiente(Aplica.ReiniciarServidor);
             }
             else if (o.Aplica != Aplica.ReiniciarServidor)
             {
@@ -493,21 +476,25 @@ public partial class Ventana : Window
             }
             Pendiente(o.Aplica);
         }
-        if (o.Cvar is "g_throwKnives" or Daga.Opcion or Daga.Torretas) servidor.AplicarLogica(perfil);
-        if (o.Cvar is "g_throwKnives" or "g_throwableKnives" or Daga.Opcion)
-        {
-            if (servidor.Estado == Estado.Encendido && perfil.ConDaga != servidor.ConDaga) Pendiente(Aplica.ReiniciarServidor);
-            if (Juego.Abierto) PonerTeclasCuchillo();
-            if (pagina == "Reglas") Dibujar();
-        }
+        _ = Despues(yo, efecto);
         PintarEstado();
+    }
+
+    /// <summary>Lo que arrastra un cambio: poner al día el servidor encendido y las teclas del juego.</summary>
+    async Task Despues(Puesto x, Efecto efecto)
+    {
+        if (efecto.Aplicar && x.Servidor.Estado == Estado.Encendido) { Persistir(); try { await x.Servidor.Aplicar(); } catch (InvalidOperationException ex) { Escribir(ex.Message, "Rojo", x); } }
+        if (!efecto.Teclas || x != yo) return;
+        if (servidor.Estado == Estado.Encendido && Ed.Desfasado(perfil, servidor)) { Pendiente(Aplica.ReiniciarServidor); PintarEstado(); }
+        if (Juego.Abierto) PonerTeclasPropias();
+        if (pagina == "Reglas") Dibujar();
     }
 
     void Guardar() { guardar.Stop(); guardar.Start(); }
     void Persistir()
     {
         try { datos.Actual = perfil.Nombre; if (cerrando) DarPorVistos(); datos.Guardar(); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Escribir("No pude guardar los perfiles. " + Rutas.Explicar(ex), "Rojo"); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException) { Escribir(Tr("No pude guardar los perfiles. ") + Rutas.Explicar(ex), "Rojo"); }
     }
 
     // ---------- perfiles ----------
@@ -526,8 +513,8 @@ public partial class Ventana : Window
     }
     void PerfilNuevo_Click(object s, RoutedEventArgs e)
     {
-        if (Preguntar("Nombre del nuevo perfil", "") is not { Length: > 0 } n) return;
-        if (datos.Perfiles.Any(p => p.Nombre.Equals(n, StringComparison.OrdinalIgnoreCase))) { Avisar("Ya existe un perfil con ese nombre."); return; }
+        if (Preguntar(Tr("Nombre del nuevo perfil"), "") is not { Length: > 0 } n) return;
+        if (datos.Perfiles.Any(p => p.Nombre.Equals(n, StringComparison.OrdinalIgnoreCase))) { Avisar(Tr("Ya existe un perfil con ese nombre.")); return; }
         var nuevo = perfil.Copia(n); datos.Perfiles.Add(nuevo); VerServidor(nuevo);
     }
     // ---------- páginas ----------
@@ -607,48 +594,39 @@ public partial class Ventana : Window
                 var caja = Caja(v, 190, false, x => Cambiar(o, x));
                 return new StackPanel { Orientation = Orientation.Horizontal, Children = { caja,
                     new Border { Width = 8 },
-                    Boton("Generar", () => { Cambiar(o, RandomNumberGenerator.GetString("abcdefghjkmnpqrstuvwxyz23456789", 10)); Dibujar(); }),
-                    Boton("Quitar", () => { Cambiar(o, o.Defecto); Dibujar(); }) } };
+                    Boton(Tr("Generar"), () => { Cambiar(o, RandomNumberGenerator.GetString("abcdefghjkmnpqrstuvwxyz23456789", 10)); Dibujar(); }),
+                    Boton(Tr("Quitar"), () => { Repuesta(o); Cambiar(o, o.Defecto); Dibujar(); }) } };
             default: return Caja(v, 320, false, x => Cambiar(o, x));
         }
     }
 
     static void AlCambiar(CheckBox c, Action a) { c.Checked += (_, _) => a(); c.Unchecked += (_, _) => a(); }
 
-    void PonerTeclasCuchillo()
-    {
-        var o = string.Join("; ", datos.TeclasCuchillo(perfil, Juego.Teclas().GetValueOrDefault(Daga.Boton)).Select(x => $"bind {x.Tecla} \"{x.Orden}\""));
-        if (o != "") _ = AlJuegoVa(o);
-    }
+    void PonerTeclasPropias() { if (Ed.TeclasEnMarcha(datos, perfil) is { Length: > 0 } o) _ = AlJuegoVa(o); }
 
-    Border FilaTeclaCuchillo()
+    /// <summary>Una tecla para algo que el juego no trae asignado.</summary>
+    Border FilaTecla(TeclaPropia t)
     {
-        var t = datos.TeclaCuchillo;
-        var otro = Juego.Teclas().GetValueOrDefault(t);
-        var b = BotonTecla(t, q =>
+        var b = BotonTecla(t.Tecla, q =>
         {
-            if (perfil.Teclas.ContainsValue(q) || datos.TeclasDe(Ed).ContainsKey(q)) { Avisar($"{q} ya la usas para otra cosa en el panel."); return; }
-            datos.TeclaCuchillo = q; Guardar(); Dibujar();
-            if (Juego.Abierto) PonerTeclasCuchillo();
+            if (perfil.Teclas.ContainsValue(q) || datos.TeclasDe(Ed).ContainsKey(q)) { Avisar(Tr($"{q} ya la usas para otra cosa en el panel.")); return; }
+            t.Poner(q); Guardar(); Dibujar();
+            if (Juego.Abierto) PonerTeclasPropias();
         });
-        bool daga = perfil.ConDaga;
-        var copiar = Boton("Copiar para un amigo", () => Copiar(daga ? $"bind {Daga.Boton} \"{Daga.Bind(null)}\"" : $"bind {t} \"{Catalogo.Lanzar}\"")); copiar.Margin = new(8, 0, 0, 0);
-        if (daga) return Fila("Botón derecho del ratón y otra tecla", $"Saca el cuchillo (tecla 1) y pulsa el botón derecho o {t}. Se asignan al entrar a jugar; tus amigos deben pegar una vez la orden en su consola."
-            + (otro != null && otro is not (Daga.Lanzar or Catalogo.Lanzar) ? $" Ojo: {t} ya hace \"{otro}\" en tu juego y se reemplazará." : ""), new StackPanel { Orientation = Orientation.Horizontal, Children = { b, copiar } });
-        return Fila("Tecla para lanzar el cuchillo", "El juego no trae ninguna. Saca el cuchillo (tecla 1) y púlsala; con otra arma en la mano, la suelta al suelo. Cada jugador necesita la suya."
-            + (otro != null && otro != Catalogo.Lanzar ? $" Ojo: {t} ya hace \"{otro}\" en tu juego y se reemplazará." : ""), new StackPanel { Orientation = Orientation.Horizontal, Children = { b, copiar } });
+        var copiar = Boton(Tr("Copiar para un amigo"), () => Copiar(t.Copiar)); copiar.Margin = new(8, 0, 0, 0);
+        return Fila(t.Nombre, t.Ayuda, new StackPanel { Orientation = Orientation.Horizontal, Children = { b, copiar } });
     }
 
     void Opciones(string seccion)
     {
         foreach (var o in Ed.Opciones.Where(o => o.Seccion == seccion))
         {
-            var cuando = o.Aplica switch { Aplica.ReiniciarMapa => "Se aplica al reiniciar el mapa.", Aplica.ReiniciarServidor => "Se aplica al reiniciar el servidor.", _ => "" };
+            var cuando = o.Aplica switch { Aplica.ReiniciarMapa => Tr("Se aplica al reiniciar el mapa."), Aplica.ReiniciarServidor => Tr("Se aplica al reiniciar el servidor."), _ => "" };
             var fila = Fila(o.Nombre, string.Join(" ", new[] { o.Ayuda, Activo ? cuando : "" }.Where(x => x != "")), Control(o));
-            fila.ToolTip = o.Cvar == Catalogo.Trucos ? $"{Ed.OrdenMapa(true)} / {Ed.OrdenMapa(false)}" : o.Cvar[0] == '@' ? null : o.Cvar;
+            fila.ToolTip = o.Cvar == Comunes.Trucos ? $"{Ed.OrdenMapa(true)} / {Ed.OrdenMapa(false)}" : o.Cvar[0] == '@' ? null : o.Cvar;
             Pagina.Children.Add(fila);
-            if (o.Cvar == Territorio.PuertoWeb && perfil.Valor(Territorio.Web) != "0") Pagina.Children.Add(FilaDireccionWeb());
-            if (o.Cvar is Daga.Opcion or "g_throwableKnives") Pagina.Children.Add(FilaTeclaCuchillo());
+            if (o.Cvar == Ed.OpcionPuertoWeb && Ed.ConWeb(perfil)) Pagina.Children.Add(FilaDireccionWeb());
+            if (Ed.TeclaTras(o.Cvar, datos, perfil) is { } t) Pagina.Children.Add(FilaTecla(t));
         }
     }
 
@@ -660,18 +638,20 @@ public partial class Ventana : Window
         {
             case "Servidores": PaginaServidores(); break;
             case "EnVivo": PaginaMapa(); break;
-            case "Partida": Pagina.Children.Add(Titulo("Partida")); Opciones("Partida"); Compartir(); break;
+            case "Automatico": PaginaAutomatico(); break;
+            case "Movil": PaginaMovil(); break;
+            case "Partida": Pagina.Children.Add(Titulo(Tr("Partida"))); Opciones("Partida"); Compartir(); break;
             case "Mapas": PaginaMapas(); break;
             case "Contenido": PaginaContenido(); break;
-            case "Reglas": Pagina.Children.Add(Titulo("Reglas")); Opciones("Reglas"); break;
+            case "Reglas": Pagina.Children.Add(Titulo(Tr("Reglas"))); Opciones("Reglas"); break;
             case "Bots":
-                Pagina.Children.Add(Titulo("Bots"));
-                Pagina.Children.Add(Nota(Ed.EsEt ? "Los bots son los Omni-bot que trae ET: Legacy. Juegan solos los seis mapas y muchos de los más conocidos." : "Los bots y las opciones de esta página usan el mod Omni-bot que trae RealRTCW. Con los bots apagados no tienen efecto."));
-                if (Ed.EsEt && !EtLegacy.Es(datos.CarpetaEtl)) Pagina.Children.Add(FilaLegacy());
+                Pagina.Children.Add(Titulo(Tr("Bots")));
+                Pagina.Children.Add(Nota(Ed.NotaBots));
+                if (Ed.Componente(datos) is { Instalado: false } c) Pagina.Children.Add(FilaComponente(Ed, c));
                 Opciones("Bots"); break;
             case "Trucos": PaginaTrucos(); break;
-            case "Acceso": Pagina.Children.Add(Titulo("Contraseñas y acceso")); Pagina.Children.Add(Nota("Con el servidor encendido, las contraseñas cambian al instante. Se guardan como texto normal en tu PC, igual que en el .cfg.")); Opciones("Acceso"); break;
-            case "Red": Pagina.Children.Add(Titulo("Red y rendimiento")); Opciones("Red"); break;
+            case "Acceso": Pagina.Children.Add(Titulo(Tr("Contraseñas y acceso"))); Pagina.Children.Add(Nota(Tr("Con el servidor encendido, las contraseñas cambian al instante. El panel las guarda cifradas con tu usuario de Windows. El juego solo sabe leerlas como texto, así que están en su .cfg mientras el servidor está encendido."))); Opciones("Acceso"); break;
+            case "Red": Pagina.Children.Add(Titulo(Tr("Red y rendimiento"))); Opciones("Red"); break;
             case "Jugadores": PaginaJugadores(); break;
             case "MiJuego": PaginaJuego(); break;
             case "Avanzado": PaginaAvanzado(); break;
@@ -682,118 +662,100 @@ public partial class Ventana : Window
 
     void Compartir()
     {
-        Pagina.Children.Add(Sub("Para que entren tus amigos"));
-        Pagina.Children.Add(Nota("En el juego abren la consola y pegan esta línea. Las direcciones de aquí son de tu red o VPN; por internet usa la de tu túnel o router."));
+        Pagina.Children.Add(Sub(Tr("Para que entren tus amigos")));
+        Pagina.Children.Add(Nota(Tr("En el juego abren la consola y pegan esta línea. Las direcciones de aquí son de tu red o VPN; por internet usa la de tu túnel o router.")));
         var clave = perfil.Valor("g_password");
         string Linea(string dir) => (clave == "" ? "" : $"password \"{Perfil.Limpiar(clave)}\"; ") + "connect " + dir;
-        Pagina.Children.Add(Fila("Dirección pública", "Opcional. Por ejemplo, la de tu túnel, con su puerto.", new StackPanel { Orientation = Orientation.Horizontal, Children = {
+        Pagina.Children.Add(Fila(Tr("Dirección pública"), Tr("Opcional. Por ejemplo, la de tu túnel, con su puerto."), new StackPanel { Orientation = Orientation.Horizontal, Children = {
             Caja(perfil.DireccionPublica, 220, false, x => { if (perfil.DireccionPublica == x) return; perfil.DireccionPublica = x; Guardar(); }),
-            new Border { Width = 8 }, Boton("Copiar", () => { if (perfil.DireccionPublica != "") Copiar(Linea(perfil.DireccionPublica)); }) } }));
-        foreach (var (ip, red) in Direcciones())
+            new Border { Width = 8 }, Boton(Tr("Copiar"), () => { if (perfil.DireccionPublica != "") Copiar(Linea(perfil.DireccionPublica)); }) } }));
+        foreach (var (ip, red) in Red.Direcciones())
         {
             var dir = $"{ip}:{perfil.Valor("net_port")}";
-            Pagina.Children.Add(Fila(dir, red, Boton("Copiar", () => Copiar(Linea(dir)))));
+            Pagina.Children.Add(Fila(dir, red, Boton(Tr("Copiar"), () => Copiar(Linea(dir)))));
         }
     }
 
-    /// <summary>La dirección pública del perfil sin su puerto o, si no hay, la primera de este PC.</summary>
-    string Anfitrion(Perfil? de = null) => (de ?? perfil) is var perfil_ && perfil_.DireccionWeb != "" && (perfil_.DireccionWeb == Publica(perfil_) || Direcciones().Any(d => d.Item1 == perfil_.DireccionWeb)) ? perfil_.DireccionWeb
-        : Publica(perfil_) is { Length: > 0 } p ? p : Direcciones().Select(d => d.Item1).FirstOrDefault() ?? "127.0.0.1";
-    string Publica(Perfil? de = null) => Regex.Match((de ?? perfil).DireccionPublica.Trim(), @"^(?:\w+://)?([\w.-]+)").Groups[1].Value;
+    string Anfitrion() => Red.Anfitrion(perfil);
+    string Publica() => Red.Publica(perfil);
 
     /// <summary>El juego solo admite una dirección de descarga para todos, así que se elige la de quienes vayan a entrar.</summary>
     Border FilaDireccionWeb()
     {
-        (string, string)[] lista = [.. (Publica() is { Length: > 0 } p ? new[] { (p, "Pública") } : []), .. Direcciones().Select(d => (d.Item1, d.Item1))]; var usa = Anfitrion();
-        var red = Direcciones().FirstOrDefault(d => d.Item1 == usa).Item2;
-        return Fila("Por dónde bajan tus amigos", $"Ahora: {usa}{(red == null ? "" : $" ({red})")}. Usa la de la red o VPN que compartan. Para internet, escribe tu dirección pública en Partida.", Segmentos(lista, usa, x => { perfil.DireccionWeb = x; Pendiente(Aplica.ReiniciarServidor); Guardar(); PintarEstado(); Dispatcher.BeginInvoke(Dibujar); }));
+        (string, string)[] lista = [.. (Publica() is { Length: > 0 } p ? new[] { (p, Tr("Pública")) } : []), .. Red.Direcciones().Select(d => (d.Item1, d.Item1))]; var usa = Anfitrion();
+        var red = Red.Direcciones().FirstOrDefault(d => d.Item1 == usa).Item2;
+        return Fila(Tr("Por dónde bajan tus amigos"), Tr($"Ahora: {usa}{(red == null ? "" : $" ({red})")}. Usa la de la red o VPN que compartan. Para internet, escribe tu dirección pública en Partida."), Segmentos(lista, usa, x => { perfil.DireccionWeb = x; Pendiente(Aplica.ReiniciarServidor); Guardar(); PintarEstado(); Dispatcher.BeginInvoke(Dibujar); }));
     }
 
-    const string TextoLegacy = "Descargar ET: Legacy";
-    Border FilaLegacy() => Fila("ET: Legacy", $"El motor libre de Enemy Territory, con bots. Son {EtLegacy.Megas} MB de etlegacy.com, su web oficial. Queda en una carpeta del panel.", Boton(TextoLegacy, () => _ = BajarLegacy(), true));
+    /// <summary>Algo que le falta a un juego y que se baja solo si la persona lo pide.</summary>
+    Border FilaComponente(Edicion ed, Componente c) => Fila(c.Nombre, c.Ayuda, Boton(Tr(c.Boton), () => _ = Bajar(ed, c), true));
 
-    async Task BajarLegacy()
+    async Task Bajar(Edicion ed, Componente c)
     {
-        if (Activos.Any(p => p.Perfil.Ed.EsEt)) { Avisar("Detén primero los servidores de Enemy Territory."); return; }
-        if (!Sino($"¿Descargar ET: Legacy {EtLegacy.Version}?\n\nSon {EtLegacy.Megas} MB de www.etlegacy.com. El panel comprueba que sea el archivo oficial y lo deja en:\n{EtLegacy.Carpeta}")) return;
+        if (Activos.Any(p => p.Perfil.Ed == ed)) { Avisar(Tr($"Detén primero los servidores de {ed.Nombre}.")); return; }
+        if (!Sino(c.Pregunta)) return;
         await Ocupar(async () =>
         {
-            Escribir("Descargando ET: Legacy...", "Acento"); int dicho = 0;
-            await EtLegacy.Descargar(p => { if (p / 25 > dicho) { dicho = p / 25; Dispatcher.BeginInvoke(() => Escribir($"ET: Legacy: {p} %", "Suave")); } });
-            datos.CarpetaEtl = EtLegacy.Carpeta; datos.EtDeSteam = false; Juego.Preparar(Ed, datos); Guardar();
-            Escribir("ET: Legacy está listo. Ya puedes usar bots.", "Verde");
+            Escribir(Tr($"Descargando {c.Nombre}..."), "Acento"); int dicho = 0;
+            await c.Descargar(p => { if (p / 25 > dicho) { dicho = p / 25; Dispatcher.BeginInvoke(() => Escribir(Tr($"{c.Nombre}: {p} %"), "Suave")); } });
+            c.Usar(); Juego.Preparar(Ed, datos); Guardar();
+            Escribir(c.Listo, "Verde");
         });
         Dibujar();
     }
 
-    static IEnumerable<(string, string)> Direcciones() =>
-        from n in NetworkInterface.GetAllNetworkInterfaces()
-        where n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback
-        // Primero la conexión que sale a internet; al final, las redes de máquinas virtuales.
-        orderby Regex.IsMatch(n.Name + n.Description, "VMware|VirtualBox|Hyper-V|vEthernet|WSL", RegexOptions.IgnoreCase), n.GetIPProperties().GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork && g.Address.ToString() != "0.0.0.0") descending
-        from a in n.GetIPProperties().UnicastAddresses
-        where a.Address.AddressFamily == AddressFamily.InterNetwork && !a.Address.ToString().StartsWith("169.254")
-        select (a.Address.ToString(), n.Name);
-
     void PaginaTrucos()
     {
-        Pagina.Children.Add(Titulo("Trucos"));
+        Pagina.Children.Add(Titulo(Tr("Trucos")));
         Opciones("Trucos");
-        Pagina.Children.Add(Sub("Activar ahora en mi juego"));
-        Pagina.Children.Add(Nota("Funciona estando dentro de la partida, si abriste el juego con \"Entrar a jugar\"."));
-        Pagina.Children.Add(Botonera([.. Ed.Trucos.Select(t => (t.Nombre, t.Cmd)), ("Correr sin cansarse", "nofatigue"), Ed.EsEt ? ("Curarse", "give health") : ("Blindaje", "give armor")]));
-        Pagina.Children.Add(Sub("Teclas para tus trucos"));
-        Pagina.Children.Add(Nota("Con \"Entrar a jugar\" quedan asignados a estas teclas: pulsa la tecla para activar y otra vez para quitar."));
+        Pagina.Children.Add(Sub(Tr("Activar ahora en mi juego")));
+        Pagina.Children.Add(Nota(Tr("Funciona estando dentro de la partida, si abriste el juego con \"Entrar a jugar\".")));
+        Pagina.Children.Add(Botonera([.. Ed.Trucos.Select(t => (t.Nombre, t.Cmd)), .. Ed.MasTrucos]));
+        Pagina.Children.Add(Sub(Tr("Teclas para tus trucos")));
+        Pagina.Children.Add(Nota(Tr("Con \"Entrar a jugar\" quedan asignados a estas teclas: pulsa la tecla para activar y otra vez para quitar.")));
         var on = new CheckBox { Style = E("Llave"), IsChecked = perfil.AsignarTeclas };
         AlCambiar(on, () => { perfil.AsignarTeclas = on.IsChecked == true; Guardar(); });
-        Pagina.Children.Add(Fila("Asignar las teclas al entrar a jugar", "Quedan guardadas en la configuración de tu juego.", on));
+        Pagina.Children.Add(Fila(Tr("Asignar las teclas al entrar a jugar"), Tr("Quedan guardadas en la configuración de tu juego."), on));
         var usadas = Juego.Teclas();
         foreach (var (cmd, nombre, _) in Ed.Trucos)
         {
             var t = perfil.Teclas.GetValueOrDefault(cmd, "");
-            var ayuda = cmd + (usadas.TryGetValue(t, out var otro) && otro != cmd ? $"  ·  Ojo: {t} ya hace \"{otro}\" en tu juego y se reemplazará" : "");
+            var ayuda = cmd + (usadas.TryGetValue(t, out var otro) && otro != cmd ? Tr($"  ·  Ojo: {t} ya hace \"{otro}\" en tu juego y se reemplazará") : "");
             var b = BotonTecla(t, q =>
             {
-                if (perfil.Teclas.Any(x => x.Key != cmd && x.Value == q) || !Ed.EsEt && q == datos.TeclaCuchillo) { Avisar($"{q} ya la usas para otra cosa en el panel."); return; }
+                if (perfil.Teclas.Any(x => x.Key != cmd && x.Value == q) || Ed.TeclaOcupada(datos, q)) { Avisar(Tr($"{q} ya la usas para otra cosa en el panel.")); return; }
                 perfil.Teclas[cmd] = q; Guardar(); Dibujar();
                 if (perfil.AsignarTeclas && Juego.Abierto) _ = AlJuegoVa($"bind {q} \"{cmd}\"");
             });
             Pagina.Children.Add(Fila(nombre, ayuda, b));
         }
         Pagina.Children.Add(new Border { Height = 12 });
-        var copia = Boton("Copiar teclas para un amigo", () => Copiar((Ed.EsEt ? "" : $"set cuchillos \"{Catalogo.OrdenCuchillos}\"; ") + string.Join("; ", perfil.Teclas.Select(t => $"bind {t.Value} \"{t.Key}\""))));
+        var copia = Boton(Tr("Copiar teclas para un amigo"), () => Copiar(Ed.AntesDeTeclas + string.Join("; ", perfil.Teclas.Select(t => $"bind {t.Value} \"{t.Key}\""))));
         copia.HorizontalAlignment = HorizontalAlignment.Left;
         Pagina.Children.Add(copia);
     }
 
     void PaginaJugadores()
     {
-        Pagina.Children.Add(Titulo("Jugadores"));
+        Pagina.Children.Add(Titulo(Tr("Jugadores")));
         var msj = new TextBox { Width = 320, MaxLength = 120 };
         void Decir() { if (msj.Text.Trim() != "") { Ordenar("say " + msj.Text); msj.Clear(); } }
         msj.KeyDown += (_, e) => { if (e.Key == Key.Enter) Decir(); };
-        Pagina.Children.Add(Fila("Mensaje para todos", "", new StackPanel { Orientation = Orientation.Horizontal, Children = { msj, new Border { Width = 8 }, Boton("Enviar", Decir) } }));
-        Pagina.Children.Add(Sub("Conectados"));
+        Pagina.Children.Add(Fila(Tr("Mensaje para todos"), "", new StackPanel { Orientation = Orientation.Horizontal, Children = { msj, new Border { Width = 8 }, Boton(Tr("Enviar"), Decir) } }));
+        Pagina.Children.Add(Sub(Tr("Conectados")));
         Pagina.Children.Add(listaJugadores = new StackPanel());
         PintarJugadores();
-        Pagina.Children.Add(Sub("Baneos"));
+        Pagina.Children.Add(Sub(Tr("Baneos")));
         FrameworkElement Con(string boton, Action<string> f)
         {
             var c = new TextBox { Width = 190, MaxLength = 45 };
             return new StackPanel { Orientation = Orientation.Horizontal, Children = { c, new Border { Width = 8 }, Boton(boton, () => { if (Regex.IsMatch(c.Text.Trim(), @"^[\w.:/]+$")) { f(c.Text.Trim()); c.Clear(); } }) } };
         }
-        if (Ed.EsEt)
-        {
-            Pagina.Children.Add(Fila("Banear una IP", "Por ejemplo 200.10.20.30. Con 0 al final abarca el grupo.", Con("Banear", x => Ordenar("addip " + x))));
-            Pagina.Children.Add(Fila("Quitar un baneo", "Escribe la misma IP.", Con("Quitar", x => Ordenar("removeip " + x))));
-            Pagina.Children.Add(Fila("Lista de baneos", "Se muestra en la terminal.", new StackPanel { Orientation = Orientation.Horizontal, Children = {
-                Boton("Ver baneos", () => Ordenar("listip")), Boton("Quitar todos", () => { if (Sino("¿Quitar todos los baneos?")) Ordenar("set g_banIPs \"\""); }) } }));
-            return;
-        }
-        Pagina.Children.Add(Fila("Banear una IP", "Por ejemplo 200.10.20.30, o 200.10.20.0/24 para un grupo.", Con("Banear", x => Ordenar("banaddr " + x))));
-        Pagina.Children.Add(Fila("Quitar un baneo", "Escribe la IP o el número que aparece al ver los baneos.", Con("Quitar", x => Ordenar("bandel " + x))));
-        Pagina.Children.Add(Fila("Lista de baneos", "Se muestra en la terminal.", new StackPanel { Orientation = Orientation.Horizontal, Children = {
-            Boton("Ver baneos", () => Ordenar("listbans")), Boton("Quitar todos", () => { if (Confirma("flushbans")) Ordenar("flushbans"); }) } }));
+        var ban = Ed.Banear;
+        Pagina.Children.Add(Fila(Tr("Banear una IP"), ban.Ayuda, Con(Tr("Banear"), x => Ordenar(ban.Ip + x))));
+        Pagina.Children.Add(Fila(Tr("Quitar un baneo"), ban.AyudaQuitar, Con(Tr("Quitar"), x => Ordenar(ban.Quitar + x))));
+        Pagina.Children.Add(Fila(Tr("Lista de baneos"), Tr("Se muestra en la terminal."), new StackPanel { Orientation = Orientation.Horizontal, Children = {
+            Boton(Tr("Ver baneos"), () => Ordenar(ban.Ver)), Boton(Tr("Quitar todos"), () => { if (ban.Delicado ? Confirma(ban.Vaciar) : Sino(Tr("¿Quitar todos los baneos?"))) Ordenar(ban.Vaciar); }) } }));
     }
 
     string? pintados;
@@ -804,64 +766,68 @@ public partial class Ventana : Window
         if (listaJugadores.Children.Count > 0 && clave == pintados) return;   // no robar el foco sin motivo
         pintados = clave;
         listaJugadores.Children.Clear();
-        if (servidor.Jugadores.Count == 0) listaJugadores.Children.Add(Nota(Activo ? "Todavía no hay nadie." : "El servidor está apagado."));
+        if (servidor.Jugadores.Count == 0) listaJugadores.Children.Add(Nota(Activo ? Tr("Todavía no hay nadie.") : Tr("El servidor está apagado.")));
         foreach (var j in servidor.Jugadores)
-            listaJugadores.Children.Add(Fila(j.Nombre, $"Ping {j.Ping}  ·  {j.Puntos} puntos", Acciones(j, Boton("Expulsar", () =>
+            listaJugadores.Children.Add(Fila(j.Nombre, Tr($"Ping {j.Ping}  ·  {j.Puntos} puntos"), Acciones(j, Boton(Tr("Expulsar"), () =>
             {
-                if (Sino($"¿Expulsar a {j.Nombre}? Podrá volver a entrar.")) Ordenar($"kick \"{j.Nombre}\"");
+                if (Sino(Tr($"¿Expulsar a {j.Nombre}? Podrá volver a entrar."))) Ordenar($"kick \"{j.Nombre}\"");
             }))));
     }
 
     void PaginaAjustes()
     {
-        Pagina.Children.Add(Titulo("Ajustes"));
-        FrameworkElement Carpeta(Func<string, bool> vale, string falta, Action<string> pon) => Boton("Cambiar", () =>
+        Pagina.Children.Add(Titulo(Tr("Ajustes")));
+        Pagina.Children.Add(Fila("Idioma / Language", "", Segmentos([.. Idioma.Todos], Idioma.Actual, x => Dispatcher.BeginInvoke(() => CambiarIdioma(x)))));
+        FrameworkElement Carpeta(Func<string, bool> vale, string falta, Action<string> pon) => Boton(Tr("Cambiar"), () =>
         {
             var d = new Microsoft.Win32.OpenFolderDialog();
             if (d.ShowDialog(this) != true) return;
             if (!vale(d.FolderName)) { Avisar(falta); return; }
             pon(d.FolderName); Juego.Preparar(Ed, datos); Guardar(); Dibujar(); PintarEstado();
         });
-        Pagina.Children.Add(Fila("Carpeta coop", datos.CarpetaCoop == "" ? "Sin encontrar" : datos.CarpetaCoop, Carpeta(Datos.EsCoop, "Ahí no está RTCWCoopDED.x64.exe.", x => { datos.CarpetaCoop = x; VigilarContenido(); })));
-        Pagina.Children.Add(Fila("RTCW original", datos.CarpetaRtcw == "" ? "Sin encontrar" : datos.CarpetaRtcw, Carpeta(Datos.EsRtcw, "Ahí no está Main\\pak0.pk3.", x => datos.CarpetaRtcw = x)));
-        Pagina.Children.Add(Fila("Multijugador", datos.CarpetaMp == "" ? "Sin encontrar" : datos.CarpetaMp, Carpeta(Edicion.Mp.Valida, "Ahí no está ioWolfMP.x86.exe.", x => datos.CarpetaMp = x)));
-        Pagina.Children.Add(Fila("Enemy Territory", datos.CarpetaEt == "" ? "Sin encontrar. Es gratis en Steam." : datos.CarpetaEt, Carpeta(EtLegacy.EsJuego, "Ahí no está etmain\\pak0.pk3.", x => { datos.CarpetaEt = x; VigilarContenido(); })));
-        if (EtLegacy.Es(datos.CarpetaEtl)) Pagina.Children.Add(Fila("ET: Legacy", datos.CarpetaEtl, Carpeta(EtLegacy.Es, "Ahí no está etlded.exe con su carpeta legacy.", x => datos.CarpetaEtl = x))); else Pagina.Children.Add(FilaLegacy());
-        if (Ed.EsEt && EtLegacy.Es(datos.CarpetaEtl) && Ed.Valida(datos.CarpetaEt)) Pagina.Children.Add(Fila("Qué servidor usar", "ET: Legacy tiene bots y se mantiene. El de Steam es el original.", Segmentos([("0", "ET: Legacy"), ("1", "Steam")], datos.EtDeSteam ? "1" : "0", x => { datos.EtDeSteam = x == "1"; Pendiente(Aplica.ReiniciarServidor); Guardar(); PintarEstado(); })));
-        if (Ed.EsMp) Pagina.Children.Add(Fila("Con qué juego entras", "El clásico es el WolfMP.exe original: entra al servidor, pero no recibe órdenes ni teclas del panel.", Segmentos([("0", "Moderno"), ("1", "Clásico")], datos.ClienteClasico ? "1" : "0", x => { datos.ClienteClasico = x == "1"; Guardar(); })));
+        foreach (var ed in Edicion.Todas)
+        {
+            foreach (var c in ed.Carpetas(datos))
+                Pagina.Children.Add(Fila(c.Nombre, datos.Dato(c.Clave) is { Length: > 0 } hay ? hay : Tr(c.SinEncontrar), Carpeta(c.Vale, c.Falta, x => { datos.Poner(c.Clave, x); if (c.Vigila) VigilarContenido(); })));
+            if (ed.Componente(datos) is { Instalado: false } falta) Pagina.Children.Add(FilaComponente(ed, falta));
+        }
+        foreach (var e in Ed.Elecciones(datos)) Pagina.Children.Add(FilaEleccion(e));
         var rel = new CheckBox { Style = E("Llave"), IsChecked = perfil.Relanzar };
         AlCambiar(rel, () => { perfil.Relanzar = rel.IsChecked == true; Guardar(); });
-        Pagina.Children.Add(Fila("Volver a abrir el servidor si se cae", "Hasta 3 veces por minuto, en el mismo mapa.", rel));
-        Pagina.Children.Add(Fila("Conexión de tu juego", "Ajusta rate, snaps y cl_maxpackets al entrar a jugar.", Segmentos([.. Catalogo.RedCliente.Select(r => (r.Id, r.Texto))], perfil.RedCliente, x => { perfil.RedCliente = x; Guardar(); })));
-        Pagina.Children.Add(Sub("Acerca de"));
-        Pagina.Children.Add(Fila($"Panel RTCW {Rutas.Version}", "Software libre bajo la licencia GNU GPL versión 3 o posterior. Puedes usarlo, estudiarlo, modificarlo y compartirlo. Se ofrece sin ninguna garantía. No está hecho ni respaldado por los autores de los juegos.", new StackPanel { Orientation = Orientation.Horizontal, Children = {
-            Boton("Ver licencia", () => AbrirDocumento("LICENSE.txt")), Boton("Código fuente", () => AbrirDocumento("codigo-fuente.zip")) } }));
+        Pagina.Children.Add(Fila(Tr("Volver a abrir el servidor si se cae"), Tr("Hasta 3 veces por minuto, en el mismo mapa."), rel));
+        Pagina.Children.Add(Fila(Tr("Conexión de tu juego"), Tr("Ajusta rate, snaps y cl_maxpackets al entrar a jugar."), Segmentos([.. Comunes.RedCliente.Select(r => (r.Id, Tr(r.Texto)))], perfil.RedCliente, x => { perfil.RedCliente = x; Guardar(); })));
+        Pagina.Children.Add(Sub(Tr("Acerca de")));
+        Pagina.Children.Add(Fila($"Panel RTCW {Rutas.Version}", Tr("Software libre bajo la licencia GNU GPL versión 3 o posterior. Puedes usarlo, estudiarlo, modificarlo y compartirlo. Se ofrece sin ninguna garantía. No está hecho ni respaldado por los autores de los juegos."), new StackPanel { Orientation = Orientation.Horizontal, Children = {
+            Boton(Tr("Ver licencia"), () => AbrirDocumento("LICENSE.txt")), Boton(Tr("Código fuente"), () => AbrirDocumento("codigo-fuente.zip")) } }));
         async void Oir() { Guardar(); await PrepararSonidos(); Sonidos.Tocar(Son.Aceptar); }
-        Pagina.Children.Add(Sub("Sonido del panel"));
-        Pagina.Children.Add(Fila("Sonido de los botones", "Se leen de tu propio juego.", Segmentos([("real", "RealRTCW"), ("clasico", "RTCW original"), ("no", "Sin sonido")], datos.Sonido, x => { datos.Sonido = x; Oir(); })));
+        Pagina.Children.Add(Sub(Tr("Sonido del panel")));
+        Pagina.Children.Add(Fila(Tr("Sonido de los botones"), Tr("Se leen de tu propio juego."), Segmentos([.. Sonidos.Fuentes.Select(f => (f.Id, Tr(f.Texto)))], datos.Sonido, x => { datos.Sonido = x; Oir(); })));
         var enc = new CheckBox { Style = E("Llave"), IsChecked = datos.SonidoEncima };
         AlCambiar(enc, () => { sonidoEncima = datos.SonidoEncima = enc.IsChecked == true; Guardar(); });
-        Pagina.Children.Add(Fila("Sonar también al pasar por encima", "Botones, casillas y listas, más bajo que al pulsar.", enc));
-        Pagina.Children.Add(Fila("Volumen", "", Segmentos([("0.25", "Bajo"), ("0.5", "Medio"), ("0.9", "Alto")], datos.Volumen, x => { datos.Volumen = x; Oir(); })));
-        Pagina.Children.Add(Sub("Este perfil"));
+        Pagina.Children.Add(Fila(Tr("Sonar también al pasar por encima"), Tr("Botones, casillas y listas, más bajo que al pulsar."), enc));
+        Pagina.Children.Add(Fila(Tr("Volumen"), "", Segmentos([("0.25", Tr("Bajo")), ("0.5", Tr("Medio")), ("0.9", Tr("Alto##volumen"))], datos.Volumen, x => { datos.Volumen = x; Oir(); })));
+        PaginaRespaldos();
+        Pagina.Children.Add(Sub(Tr("Este perfil")));
         Pagina.Children.Add(Fila(perfil.Nombre, "", new StackPanel { Orientation = Orientation.Horizontal, Children = {
-            Boton("Cambiar nombre", () =>
+            Boton(Tr("Cambiar nombre"), () =>
             {
-                if (Preguntar("Nuevo nombre", perfil.Nombre) is not { Length: > 0 } n) return;
-                if (datos.Perfiles.Any(p => p != perfil && p.Nombre.Equals(n, StringComparison.OrdinalIgnoreCase))) { Avisar("Ya existe un perfil con ese nombre."); return; }
+                if (Preguntar(Tr("Nuevo nombre"), perfil.Nombre) is not { Length: > 0 } n) return;
+                if (datos.Perfiles.Any(p => p != perfil && p.Nombre.Equals(n, StringComparison.OrdinalIgnoreCase))) { Avisar(Tr("Ya existe un perfil con ese nombre.")); return; }
                 perfil.Nombre = n; Guardar(); LlenarPerfiles(); Dibujar();
             }),
-            Boton("Eliminar", () =>
+            Boton(Tr("Eliminar"), () =>
             {
-                if (datos.Perfiles.Count(p => p.Edicion == Ed.Id) < 2) { Avisar("Es el único perfil que queda."); return; }
-                if (Activo || ocupado || servidor.Estado != Estado.Apagado) { Avisar("Su servidor está encendido. Detenlo primero."); return; }
-                if (!Sino($"¿Eliminar el perfil \"{perfil.Nombre}\"? No se puede deshacer.")) return;
+                if (datos.Perfiles.Count(p => p.Edicion == Ed.Id) < 2) { Avisar(Tr("Es el único perfil que queda.")); return; }
+                if (Activo || ocupado || servidor.Estado != Estado.Apagado) { Avisar(Tr("Su servidor está encendido. Detenlo primero.")); return; }
+                if (!Sino(Tr($"¿Eliminar el perfil \"{perfil.Nombre}\"? No se puede deshacer."))) return;
                 var fuera = yo; var ed = Ed; datos.Perfiles.Remove(fuera.Perfil); VerServidor(datos.Perfiles.First(p => p.Ed == ed));
-                puestos.Remove(fuera.Perfil); fuera.Servidor.Dispose(); Lugares.Borrar(fuera.Perfil, ed.Carpeta(datos));
+                puestos.Remove(fuera.Perfil); fuera.Soltar(); datos.Tareas.RemoveAll(t => t.Perfil == fuera.Perfil.Id); Lugares.Borrar(fuera.Perfil, ed.Carpeta(datos));
             }) } }));
-        Pagina.Children.Add(Fila("Importar un .cfg", "Lee tus opciones y crea un perfil. No modifica el archivo.", Boton("Elegir archivo", () =>
+        Pagina.Children.Add(Fila(Tr("Compartir este perfil"), Tr("Guarda sus reglas, mapa y teclas en un archivo. No lleva contraseñas ni direcciones."), Boton(Tr("Exportar"), ExportarPerfil)));
+        Pagina.Children.Add(Fila(Tr("Usar un perfil de otra persona"), Tr("Crea un servidor nuevo a partir de su archivo. Solo entra lo que el panel conoce."), Boton(Tr("Importar"), ImportarPerfil)));
+        Pagina.Children.Add(Fila(Tr("Importar un .cfg"), Tr("Lee tus opciones y crea un perfil. No modifica el archivo."), Boton(Tr("Elegir archivo"), () =>
         {
-            var d = new Microsoft.Win32.OpenFileDialog { Filter = "Configuración (*.cfg)|*.cfg", InitialDirectory = Path.Combine(Ed.Carpeta(datos), Ed.Principal) };
+            var d = new Microsoft.Win32.OpenFileDialog { Filter = Tr("Configuración (*.cfg)|*.cfg"), InitialDirectory = Path.Combine(Ed.Carpeta(datos), Ed.Principal) };
             if (d.ShowDialog(this) != true) return;
             var n = Path.GetFileNameWithoutExtension(d.FileName); var b = n; int i = 2;
             while (datos.Perfiles.Any(p => p.Nombre.Equals(n, StringComparison.OrdinalIgnoreCase))) n = $"{b} {i++}";
@@ -873,18 +839,25 @@ public partial class Ventana : Window
     {
         base.OnClosing(e);
         if (cerrando) return;
-        var vivos = Activos.ToList();
+        var vivos = Activos.ToList(); bool apagar = false;
         if (vivos.Count > 0)
         {
             e.Cancel = true;
-            if (!Sino(vivos.Count == 1 ? "El servidor está encendido. ¿Detenerlo y cerrar?" : $"Hay {vivos.Count} servidores encendidos. ¿Detenerlos y cerrar?")) return;
+            // Si el agente va dentro de esta ventana, al cerrarla se apaga todo: no se puede ofrecer otra cosa.
+            if (agente.Dentro) { if (!Sino(vivos.Count == 1 ? Tr("El servidor está encendido. ¿Detenerlo y cerrar?") : Tr($"Hay {vivos.Count} servidores encendidos. ¿Detenerlos y cerrar?"))) return; apagar = true; }
+            else if (datos.AlCerrar == "preguntar")
+            {
+                var (si, no, otro) = (Tr("Dejar encendido"), Tr("Cancelar"), Tr("Detener y cerrar"));
+                if (Dialogo(vivos.Count == 1 ? Tr("El servidor está encendido. Puede seguir sin esta ventana: lo verás en el lobo que está junto al reloj.") : Tr($"Hay {vivos.Count} servidores encendidos. Pueden seguir sin esta ventana: los verás en el lobo que está junto al reloj."), si, no, null, otro) is not { } r) return;
+                apagar = r == otro;
+            }
+            else apagar = datos.AlCerrar == "apagar";
             cerrando = true; pulso.Stop(); ojeada.Stop();
-            await Task.WhenAll(vivos.Select(p => p.Servidor.Detener()));
-            Persistir(); foreach (var p in puestos.Values) p.Servidor.Dispose();
-            Close();
-            return;
+            if (!apagar) { Terminar(); e.Cancel = false; return; }
+            try { await Task.WhenAll(vivos.Select(p => p.Servidor.Detener())); } catch (InvalidOperationException ex) { cerrando = false; pulso.Start(); Avisar(ex.Message); return; }
+            Terminar(); Close(); return;
         }
-        Keyboard.ClearFocus();
-        cerrando = true; pulso.Stop(); ojeada.Stop(); Persistir(); foreach (var p in puestos.Values) p.Servidor.Dispose();
+        cerrando = true; pulso.Stop(); ojeada.Stop(); Terminar();
     }
+    void Terminar() { Keyboard.ClearFocus(); Persistir(); foreach (var p in puestos.Values) p.Soltar(); agente.Dispose(); }
 }

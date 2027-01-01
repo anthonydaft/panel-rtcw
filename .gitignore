@@ -9,8 +9,13 @@ pruebas/resultado.txt
 # Datos de quien usa el panel: llevan contraseñas
 perfiles.json*
 errores.log
+historial.jsonl*
+agente.json*
+/web.json*
 respaldo_configuracion_*.cfg
 servidor_mp*/
 servidor_et*/
 etlegacy/
 biblioteca/
+respaldos/
+*.perfil-rtcw

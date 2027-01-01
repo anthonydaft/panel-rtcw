@@ -107,12 +107,14 @@ static class PruebasAgente
         finally { Datos.Carpeta = antes; Servidor.CarpetaBiblioteca = antesB; try { Directory.Delete(dir, true); } catch (IOException) { } }
     }
 
+    /// <summary>Abierto como administrador, Windows pone de dueño al grupo de administradores. Así corre en GitHub.</summary>
+    static bool Administrador => new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent()).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
     /// <summary>Los permisos del canal: nadie más que el usuario actual.</summary>
     static bool Abierto(string dir)
     {
         using var p = new NamedPipeClientStream(".", Protocolo.Canal(dir), PipeAccessRights.ReadData | PipeAccessRights.WriteData | PipeAccessRights.ReadPermissions | PipeAccessRights.Synchronize | PipeAccessRights.ReadAttributes | PipeAccessRights.WriteAttributes, PipeOptions.Asynchronous, System.Security.Principal.TokenImpersonationLevel.Anonymous, HandleInheritability.None);
         p.Connect(2000); var yo = System.Security.Principal.WindowsIdentity.GetCurrent().User!;
-        return p.GetAccessControl().GetAccessRules(true, true, typeof(System.Security.Principal.SecurityIdentifier)).Cast<PipeAccessRule>().All(r => r.IdentityReference.Equals(yo));
+        return p.GetAccessControl().GetAccessRules(true, true, typeof(System.Security.Principal.SecurityIdentifier)).Cast<PipeAccessRule>().All(r => r.IdentityReference.Equals(yo) || Administrador && r.IdentityReference.Equals(System.Security.Principal.WindowsIdentity.GetCurrent().Owner));
     }
     public static async Task Hasta(Func<bool> f, int ms = 5000) { for (int i = 0; i < ms / 20 && !f(); i++) await Task.Delay(20); }
 }

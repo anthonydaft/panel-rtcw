@@ -20,7 +20,7 @@ public record Entrada(bool Servidor, bool Comando, string Nombre, string Detalle
     public static Entrada[] Leer(System.Reflection.Assembly de, string recurso)
     {
         using var r = new StreamReader(de.GetManifestResourceStream(recurso)!);
-        return [.. r.ReadToEnd().Split('\n').Select(l => l.Split('|')).Select(p => new Entrada(p[0] == "S", p[1] == "C", p[2], p[3], p[4]))];
+        return [.. r.ReadToEnd().Replace("\r", "").Split('\n').Select(l => l.Split('|')).Select(p => new Entrada(p[0] == "S", p[1] == "C", p[2], p[3], p[4]))];
     }
 }
 

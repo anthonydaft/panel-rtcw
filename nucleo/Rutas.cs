@@ -8,7 +8,7 @@ namespace PanelCoop;
 /// <summary>Dónde vive cada cosa. El panel funciona instalado o suelto en una carpeta.</summary>
 public static class Rutas
 {
-    public const string Version = "2.7.0";
+    public const string Version = "2.7.1";
     public static readonly string Programa = AppContext.BaseDirectory;
     /// <summary>El instalador deja esta marca; sin ella el panel guarda todo a su lado (modo portátil).</summary>
     public static readonly bool Instalado = File.Exists(Path.Combine(Programa, "instalado.txt"));
@@ -48,6 +48,24 @@ public static class Rutas
         try { using var f = new FileStream(Path.Combine(Existente(carpeta), "panel_" + Guid.NewGuid().ToString("N") + ".tmp"), FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose); return true; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
     }
+
+    /// <summary>
+    /// Guarda un archivo de forma que siempre quede entero: el nuevo o el de antes. Espera a que esté de verdad en el disco, porque con
+    /// un corte de luz Windows puede dejar el nombre nuevo con el contenido vacío. Si otro programa lo está leyendo, lo vuelve a intentar.
+    /// </summary>
+    public static void Guardar(string ruta, string texto)
+    {
+        var tmp = ruta + ".tmp"; bool escrito = false;
+        lock (guarda)
+            for (int i = 0; ; i++)
+                try
+                {
+                    if (!escrito) using (var f = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None)) { f.Write(new System.Text.UTF8Encoding(false).GetBytes(texto)); f.Flush(true); }
+                    escrito = true; File.Move(tmp, ruta, true); return;
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { if (i >= 20) throw; Thread.Sleep(25); }
+    }
+    static readonly Lock guarda = new();
 
     /// <summary>Los permisos denegados llegan como un error técnico en el idioma de .NET.</summary>
     public static string Explicar(Exception e) => e is not UnauthorizedAccessException ? e.Message

@@ -63,7 +63,7 @@ public static class Catalogo
         new("sv_pure", "Exigir archivos idénticos", "Déjalo apagado: tus archivos en español no son los originales.", I, "0", S, "Red"),
         new("sv_floodProtect", "Protección contra saturación", "", I, "0", V, "Red"),
         new("sv_lanForceRate", "Velocidad máxima en red local", "", I, "1", V, "Red"),
-        new("com_hunkMegs", "Memoria principal (MB)", "", L, "512", S, "Red", [("256","256"),("512","512"),("1024","1024")], true),
+        new("com_hunkMegs", "Memoria principal (MB)", "", L, "512", S, "Red", [("512","512"),("1024","1024")], true),
         new("com_zoneMegs", "Memoria secundaria (MB)", "", L, "64", S, "Red", [("64","64"),("128","128"),("256","256")], true),
     ];
 

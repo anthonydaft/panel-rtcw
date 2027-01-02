@@ -93,6 +93,11 @@ public sealed class JuegoMulti : JuegoPorRcon
         if (!ruta.Split(';').Contains(guiones, StringComparer.OrdinalIgnoreCase)) Environment.SetEnvironmentVariable("PATH", guiones + ";" + ruta);
         PonerGuion(Path.Combine(a.Datos, a.Mod)); AnadirGuion(a); return true;
     }
+    /// <summary>
+    /// Sin calentamiento, el juego pide reiniciar la partida al segundo de cargar el mapa y su motor no lo hace: el servidor parece
+    /// encendido, pero nadie reaparece al morir ni acaba la partida. Le pasa también sin el panel.
+    /// </summary>
+    public override (string, string, string)? Desatascar => ("g_restarted", "1", "map_restart 0");
     /// <summary>Con el mapa en vivo apagado, el servidor vuelve a la lógica del juego.</summary>
     static void QuitarLogica(string datos) { foreach (var m in new[] { "Main", "omnibot" }) if (File.Exists(Path.Combine(datos, m, DllMulti))) File.Delete(Path.Combine(datos, m, DllMulti)); }
 

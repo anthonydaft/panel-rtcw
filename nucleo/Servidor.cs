@@ -172,7 +172,7 @@ public sealed class Servidor : IServidor, IDisposable
             await pr.WaitForExitAsync();
             await Task.Delay(300);        // deja leer las últimas líneas del registro
             int codigo = pr.ExitCode;
-            a.AlTerminar?.Invoke();
+            try { a.AlTerminar?.Invoke(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { }      // pase lo que pase, debe constar como apagado
             // Llevan las contraseñas como texto, porque el juego las lee así: con el servidor apagado ya no hacen falta.
             if (proc == pr) foreach (var f in propios) try { File.Delete(f); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
             Propios.TryRemove(pr.Id, out _);
@@ -194,6 +194,7 @@ public sealed class Servidor : IServidor, IDisposable
             // Según el fallo, el motor se cierra solo o se queda vivo sin mapa: en ambos casos se detiene y se explica.
             await Detener();
             throw new InvalidOperationException(falta != null ? Tr($"El juego no encuentra el mapa {mapa.Id}. Elige otro.")
+                : motivo != null && Regex.IsMatch(motivo, "Hunk_Alloc|Z_Malloc|Z_TagMalloc") ? Tr($"A {mapa.Nombre} no le alcanza la memoria del servidor. Sube \"Memoria principal\" en Red y rendimiento.")
                 : motivo != null ? Tr($"No se pudo cargar {mapa.Nombre}. El fallo está en el propio mapa o mod, según el juego:\n{motivo}\nPrueba con otro mapa.")
                 : Estado == Estado.Apagado && !pedido ? Tr($"El servidor se cerró al cargar {mapa.Nombre}. Prueba con otro mapa.")
                 : Tr($"El servidor no terminó de cargar {mapa.Nombre} en 45 segundos. Prueba otra vez o con otro mapa."));
@@ -300,7 +301,7 @@ public sealed class Servidor : IServidor, IDisposable
                     pos += n;
                     var partes = (resto + Encoding.Latin1.GetString(buf, 0, n)).Split('\n');
                     resto = partes[^1];
-                    foreach (var l in partes[..^1]) Linea?.Invoke(SinColor(hora ? SinHora(l.TrimEnd('\r')) : l.TrimEnd('\r')));
+                    foreach (var l in partes[..^1]) { if (l.Contains("execing panel_srv.cfg")) Interlocked.Increment(ref leidas); else if (Ed.Desatascar is { } x && Ed.EsCargaDeMapa(l)) _ = Desatascar(x, pr, tk); Linea?.Invoke(SinColor(hora ? SinHora(l.TrimEnd('\r')) : l.TrimEnd('\r'))); }
                 }
             }
             catch (IOException) { }
@@ -326,7 +327,7 @@ public sealed class Servidor : IServidor, IDisposable
         catch (OperationCanceledException) { }
     }
 
-    string secreta = "";
+    string secreta = ""; int leidas;      // veces que el registro dice haber ejecutado las órdenes del panel
     readonly SemaphoreSlim turno = new(1);
 
     /// <summary>Junta las órdenes que lleguen a la vez, en orden, y las manda en un solo envío.</summary>
@@ -340,7 +341,9 @@ public sealed class Servidor : IServidor, IDisposable
                 await Task.Delay(80, tk);
                 var lote = new List<string> { primera };
                 while (co.TryTake(out var otra)) lote.Add(otra);
-                if (!await Remoto([.. lote]) && !tk.IsCancellationRequested) Linea?.Invoke(Tr("[panel] El servidor no respondió a la orden."));
+                // El motor descarta sin avisar lo que le llega con prisas, así que se repite. Si ya consta en el registro, es que solo se perdió la respuesta.
+                bool hecho = false; for (int i = 0; i < 3 && !hecho && !tk.IsCancellationRequested; i++) { if (i > 0) await Task.Delay(1200, tk); int antes = leidas; hecho = await Remoto([.. lote]) || leidas != antes; }
+                if (!hecho && !tk.IsCancellationRequested) Linea?.Invoke(Tr("[panel] El servidor no respondió a la orden."));
                 // El motor acepta unas 10 consultas seguidas y luego una por segundo.
                 await Task.Delay(700, tk);
             }
@@ -366,9 +369,7 @@ public sealed class Servidor : IServidor, IDisposable
                     ordenes[i] = $"set rconPassword \"{clave}\"";
                 }
             await File.WriteAllTextAsync(Path.Combine(datos, Ed.Principal, "panel_srv.cfg"), string.Join("\r\n", ordenes) + "\r\n", Encoding.ASCII);
-            using var udp = new UdpClient(AddressFamily.InterNetwork);
-            udp.Client.IOControl(unchecked((int)0x9800000C), [0], null);
-            udp.Connect(IPAddress.Loopback, puerto);
+            using var udp = Propio(3);
             await udp.SendAsync(Encoding.Latin1.GetBytes($"\xff\xff\xff\xffrcon \"{con}\" exec panel_srv.cfg"));
             using var limite = new CancellationTokenSource(ordenes is ["quit"] ? 800 : 6000);
             try { return Encoding.Latin1.GetString((await udp.ReceiveAsync(limite.Token)).Buffer).Contains("execing"); }
@@ -377,12 +378,49 @@ public sealed class Servidor : IServidor, IDisposable
         finally { turno.Release(); }
     }
 
+    static TimeSpan? Gasto(Process p) { try { p.Refresh(); return p.HasExited ? null : p.TotalProcessorTime; } catch (Exception e) when (e is InvalidOperationException or Win32Exception) { return null; } }
+    /// <summary>
+    /// Habla con el servidor desde una dirección de este PC que no usa nadie más (127.0.0.2, 127.0.0.3). El motor limita los mensajes
+    /// por dirección: compartiendo la de siempre, otro programa o el propio juego gastarían el cupo y las órdenes se perderían.
+    /// </summary>
+    UdpClient Propio(byte cual)
+    {
+        var u = new UdpClient(new IPEndPoint(new IPAddress([127, 0, 0, cual]), 0)); u.Client.IOControl(unchecked((int)0x9800000C), [0], null);      // ignora "puerto cerrado" mientras arranca
+        u.Connect(IPAddress.Loopback, puerto); return u;
+    }
+    /// <summary>Preguntas seguidas sin respuesta, una cada tres segundos, antes de darlo por congelado.</summary>
+    public static int Silencio = 25;
+    /// <summary>Mira dos veces antes de tocar nada: un instante con ese valor es normal.</summary>
+    async Task Desatascar((string Variable, string Parada, string Orden) x, Process pr, CancellationToken tk)
+    {
+        try
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                do await Task.Delay(1500, tk); while (Estado == Estado.Iniciando);
+                if (pr != proc || Estado != Estado.Encendido || await Preguntar(x.Variable) != x.Parada) return;
+            }
+            Enviar(x.Orden);
+        }
+        catch (OperationCanceledException) { }
+    }
+    /// <summary>El valor de una variable del servidor, por rcon; null si no contesta.</summary>
+    async Task<string?> Preguntar(string variable)
+    {
+        await turno.WaitAsync();
+        try
+        {
+            using var udp = Propio(3); await udp.SendAsync(Encoding.Latin1.GetBytes($"\xff\xff\xff\xffrcon \"{clave}\" {variable}")); using var limite = new CancellationTokenSource(800);      // mientras tanto esperan las demás órdenes
+            return Regex.Match(SinColor(Encoding.Latin1.GetString((await udp.ReceiveAsync(limite.Token)).Buffer)), "is:\"([^\"]*)\"") is { Success: true } m ? m.Groups[1].Value : null;
+        }
+        catch (Exception e) when (e is OperationCanceledException or SocketException) { return null; }
+        finally { turno.Release(); }
+    }
+
     async Task Consultar(CancellationToken tk)
     {
-        using var udp = new UdpClient(AddressFamily.InterNetwork);
-        udp.Client.IOControl(unchecked((int)0x9800000C), [0], null);   // ignora "puerto cerrado" mientras arranca
-        udp.Connect(IPAddress.Loopback, puerto);
-        var pedir = Encoding.Latin1.GetBytes("\xff\xff\xff\xffgetstatus");
+        using var udp = Propio(2);
+        var pedir = Encoding.Latin1.GetBytes("\xff\xff\xff\xffgetstatus"); int mudo = 0; var (gastado, desde) = (TimeSpan.Zero, 0L);
         while (!tk.IsCancellationRequested)
         {
             try
@@ -393,7 +431,7 @@ public sealed class Servidor : IServidor, IDisposable
                 using var limite = CancellationTokenSource.CreateLinkedTokenSource(tk);
                 limite.CancelAfter(800);
                 var texto = Encoding.Latin1.GetString((await udp.ReceiveAsync(limite.Token)).Buffer);
-                var m = Regex.Match(texto, @"\\mapname\\(\w+)");
+                mudo = 0; var m = Regex.Match(texto, @"\\mapname\\(\w+)");
                 if (m.Success && m.Groups[1].Value != "nomap" && !pedido && Estado is Estado.Iniciando or Estado.Encendido)
                 {
                     Mapa = m.Groups[1].Value;
@@ -404,7 +442,16 @@ public sealed class Servidor : IServidor, IDisposable
                 }
             }
             catch (OperationCanceledException) { }
-            catch (SocketException) { }
+            catch (Exception e) when (e is SocketException or OverflowException) { }
+            // Encendido pero congelado: nadie puede entrar y, sin esto, el panel lo daría por bueno para siempre. Cargar un mapa tarda mucho menos.
+            if (Estado == Estado.Encendido && !pedido && !tk.IsCancellationRequested && ++mudo is var n && proc is { } p && (n == 2 || n > Silencio) && Gasto(p) is { } ya)
+            {
+                if (n == 2) { (gastado, desde) = (ya, Stopwatch.GetTimestamp()); continue; }
+                // Si alguien lo satura también calla, pero sigue trabajando: ese no se toca. Uno muerto no gasta nada, o gasta un procesador entero.
+                var parte = (ya - gastado) / Stopwatch.GetElapsedTime(desde); if (parte is > .0003 and < .85) { mudo = 0; continue; }
+                Linea?.Invoke(Tr("[panel] El servidor lleva más de un minuto sin responder. Lo cierro.")); mudo = 0;
+                try { p.Kill(); } catch (Exception e) when (e is InvalidOperationException or Win32Exception) { }
+            }
             // El motor limita las consultas por dirección: de ahí la pausa larga.
             try { await Task.Delay(Estado == Estado.Iniciando ? 500 : 2500, tk); } catch (OperationCanceledException) { return; }
         }

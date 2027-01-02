@@ -43,7 +43,7 @@
       </DockPanel>
     </Border>
     <Grid Grid.Row="2">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="222"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="238"/><ColumnDefinition/></Grid.ColumnDefinitions>
       <DockPanel>
         <StackPanel DockPanel.Dock="Bottom" Margin="10,6,10,2">
           <Border Background="#E01B1916" BorderBrush="#0B0A09" BorderThickness="1" CornerRadius="3" Padding="9,7,9,9"><StackPanel>

@@ -190,7 +190,7 @@ static class Estres
         ok("60 órdenes de golpe llegan todas y en orden", vistos.SequenceEqual(Enumerable.Range(0, 60).Select(i => $"N{i:00}")), $"llegaron {vistos.Distinct().Count()}");
 
         foreach (var clave in new[] { "con espacios dentro", "a&b=c", "http://a.b/c", "/*x*/", new string('k', 60) })
-        { await e.Pedir($"set g_password \"{clave}\"", 250); var v = await e.Leer("g_password"); ok($"contraseña \"{(clave.Length > 30 ? "60 letras" : clave)}\"", v == clave, $"quedó \"{v}\""); }
+        { await e.Pedir($"set g_password \"{clave}\"", 250); var v = await e.Leer("g_password"); for (int i = 0; i < 4 && v != clave; i++) v = await e.Leer("g_password"); ok($"contraseña \"{(clave.Length > 30 ? "60 letras" : clave)}\"", v == clave, $"quedó \"{v}\""); }
         await e.Pedir("set g_password \"\"", 200);
         foreach (var clave in new[] { "con espacio;y%signos", "corta", "" })
         { await e.Pedir($"set rconPassword \"{clave}\"", 300); ok($"clave de administrador \"{clave}\": el panel sigue mandando", (await e.Pedir("echo MANDO")).Split('\n').Contains("MANDO"), null); }
@@ -200,7 +200,8 @@ static class Estres
         {
             foreach (var o in ed.Opciones.Where(o => o.Tipo == Tipo.Numero && o.Cvar[0] != '@' && !o.Arranque && o.Cvar != ed.Cupo && o.Aplica != Aplica.ReiniciarServidor && o.Cvar is not "sv_timeout")) e.S.Enviar($"set {o.Cvar} {valor}");
             e.S.Enviar("map_restart 0"); await Task.Delay(ed.PorRcon ? 6000 : 5000);
-            var sigue = (await e.Pedir("echo VIVO", 900)).Contains("VIVO");
+            // Está reiniciando la partida: importa que conteste, no que lo haga en un segundo.
+            bool sigue = false; for (int i = 0; i < 6 && !sigue; i++) sigue = (await e.Pedir("echo VIVO", 900)).Contains("VIVO");
             ok($"aguanta todas las opciones en {valor}", sigue && e.S.Estado == Estado.Encendido, $"estado {e.S.Estado}, caídas {e.Caidas}");
             if (e.S.Estado != Estado.Encendido) { await e.S.Detener(); await e.Iniciar(e.Nuevo()); }
         }

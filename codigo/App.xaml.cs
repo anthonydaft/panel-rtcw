@@ -7,15 +7,16 @@ namespace PanelCoop;
 
 public partial class App : Application
 {
-    static Mutex? unico;
+    static Mutex? unico; bool avisando;
 
     public App()
     {
         DispatcherUnhandledException += (_, e) =>
         {
-            Programa.Anotar(e.Exception);
-            MessageBox.Show(e.Exception.Message + Tr("\n\nQuedó anotado en errores.log."), Tr("Panel RTCW - error"));
-            e.Handled = true;
+            Programa.Anotar(e.Exception); e.Handled = true;
+            // Si falla algo que se repite solo, un aviso basta: no cien ventanas una encima de otra.
+            if (avisando) return;
+            avisando = true; try { MessageBox.Show(e.Exception.Message + Tr("\n\nQuedó anotado en errores.log."), Tr("Panel RTCW - error")); } finally { avisando = false; }
         };
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Programa.Anotar(e.ExceptionObject);
         TaskScheduler.UnobservedTaskException += (_, e) => { Programa.Anotar(e.Exception); e.SetObserved(); };

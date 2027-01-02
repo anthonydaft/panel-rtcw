@@ -8,7 +8,7 @@ pruebas/resultado.txt
 
 # Datos de quien usa el panel: llevan contraseñas
 perfiles.json*
-errores.log
+errores.log*
 historial.jsonl*
 agente.json*
 /web.json*

@@ -10,7 +10,7 @@
     <RootNamespace>PanelCoop</RootNamespace>
     <AssemblyName>PanelRTCW</AssemblyName>
     <StartupObject>PanelCoop.Programa</StartupObject>
-    <Version>2.7.0</Version>
+    <Version>2.7.1</Version>
     <Product>Panel RTCW</Product>
     <AssemblyTitle>Panel RTCW</AssemblyTitle>
     <Company>Anthonydaft</Company>

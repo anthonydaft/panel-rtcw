@@ -19,7 +19,8 @@ static class Programa
 
     public static void Anotar(object error)
     {
-        try { File.AppendAllText(Path.Combine(Rutas.Datos, "errores.log"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {error}\n\n"); }
+        // Un fallo que se repite sin parar no debe llenar el disco.
+        try { var f = Path.Combine(Rutas.Datos, "errores.log"); if (File.Exists(f) && new FileInfo(f).Length > 1_000_000) File.Move(f, f + ".1", true); File.AppendAllText(f, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {error}\n\n"); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 

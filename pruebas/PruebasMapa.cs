@@ -80,7 +80,8 @@ static class PruebasMapa
             {
                 e.S.Mirar(true); Punto? Yo() => EnVivo.LeerArchivo(e.S.ArchivoMapa)?.Puntos.FirstOrDefault(p => p.Nombre == "Probador");
                 for (int i = 0; i < 90 && Yo() == null; i++) await Task.Delay(500); await Task.Delay(2500);
-                ok("quien aún no elige equipo consta como mirando", Yo() is { Equipo: 3, Vivo: false }, Yo()?.ToString());
+                string Que() => $"archivo {(File.Exists(e.S.ArchivoMapa) ? $"de hace {(DateTime.UtcNow - File.GetLastWriteTimeUtc(e.S.ArchivoMapa)).TotalSeconds:n1} s: " + File.ReadAllText(e.S.ArchivoMapa).Replace('\n', '/') : "no hay")}; jugadores {string.Join(",", e.S.Jugadores)}; registro: {string.Join(" / ", e.Desde(n).TakeLast(14))}";
+                ok("quien aún no elige equipo consta como mirando", Yo() is { Equipo: 3, Vivo: false }, Yo()?.ToString() ?? Que());
                 await Juego.Enviar(e.Falso, ["team red"]); for (int i = 0; i < 40 && Yo() is not { Vivo: true }; i++) await Task.Delay(500);
                 await Task.Delay(1500); var antes = Yo(); ok("aparece el jugador en su equipo", antes is { Vivo: true, Persona: true, Equipo: 1 }, antes?.ToString());
                 await Juego.Enviar(e.Falso, ["+forward"]); await Task.Delay(1500); await Juego.Enviar(e.Falso, ["-forward", "+left"], 300); await Juego.Enviar(e.Falso, ["-left"]); await Task.Delay(700); var luego = Yo();

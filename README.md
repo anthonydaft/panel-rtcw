@@ -1,4 +1,4 @@
-# Panel RTCW 2.7.0
+# Panel RTCW 2.7.1
 
 **Tus servidores de Wolfenstein, con botones en vez de `.bat` y `.cfg`.** Panel para Windows, en español e inglés, que enciende, configura y vigila servidores de **RealRTCW Coop**, del **multijugador de Return to Castle Wolfenstein** y de **Wolfenstein: Enemy Territory**.
 
@@ -106,11 +106,11 @@ La lista completa que da el motor, con buscador y explicaciones. Y siempre a man
 - Los juegos que quieras administrar: RealRTCW con Return to Castle Wolfenstein (Steam o GOG) y, si quieres, [Enemy Territory](https://store.steampowered.com/app/1873030/), que es gratis. El panel **no incluye** ningún archivo de los juegos: lee las fotos y los sonidos de tu propia copia.
 
 ## Instalar
-Descarga `PanelRTCW-Instalador-2.7.0.exe` desde la sección [Releases](../../releases/latest) y ábrelo. No pide permisos de administrador y el instalador no descarga nada. Se quita desde *Configuración > Aplicaciones*.
+Descarga `PanelRTCW-Instalador-2.7.1.exe` desde la sección [Releases](../../releases/latest) y ábrelo. No pide permisos de administrador y el instalador no descarga nada. Se quita desde *Configuración > Aplicaciones*.
 
 El archivo no tiene firma digital, así que Windows puede avisar de "editor desconocido": pulsa **Más información > Ejecutar de todas formas**. Puedes comprobar que es el original comparando su SHA-256 con el de la página de la versión.
 
-Instalación sin ventanas: `PanelRTCW-Instalador-2.7.0.exe /silencioso /carpeta="C:\Ruta" /sinescritorio`
+Instalación sin ventanas: `PanelRTCW-Instalador-2.7.1.exe /silencioso /carpeta="C:\Ruta" /sinescritorio`
 
 ## Jugar por internet
 Cada servidor necesita su puerto UDP abierto en tu router, o un túnel o VPN. La descarga rápida de Enemy Territory usa además un puerto web (27960 TCP) mientras ese servidor está encendido: solo entrega los `.pk3` que usa la partida, nunca los del juego original ni otros archivos, y se puede apagar en *Red y rendimiento*.

@@ -898,7 +898,6 @@
   "Lo que el panel hace solo, también con esta ventana cerrada. De eso se encarga un programa pequeño: es el lobo que aparece junto al reloj. Windows suele esconderlo tras la flecha ^.": "What the panel does by itself, even with this window closed. A small program takes care of it: it is the wolf that appears next to the clock. Windows often hides it behind the ^ arrow.",
   "Tus servidores siguen encendidos. Para volver al panel, pulsa el lobo que está junto al reloj (quizá tras la flecha ^).": "Your servers are still running. To return to the panel, click the wolf next to the clock (maybe behind the ^ arrow).",
   "Ese jugador ya no está.": "That player is no longer there.",
-  "El puerto tiene que estar entre 1024 y 65535.": "The port must be between 1024 and 65535.",
   "El puerto {0} está ocupado. Elige otro.": "Port {0} is in use. Choose another.",
   "No se pudo encender la página: ": "The page could not be turned on: ",
   "Primero enciende la página.": "Turn the page on first.",
@@ -982,5 +981,9 @@
   "2. El navegador avisará de que la conexión no es privada. Es normal: el certificado lo hace tu PC, no una empresa. En Android toca Configuración avanzada y Acceder; en iPhone, Mostrar detalles y Visitar este sitio web.": "2. The browser will warn that the connection is not private. That is expected: the certificate is made by your PC, not by a company. On Android tap Advanced and then Proceed; on iPhone, Show Details and then visit this website.",
   "3. Ponle un nombre y toca Conectar.": "3. Give it a name and tap Connect.",
   "Sin cámara: abre {0} y escribe este código.": "No camera: open {0} and type this code.",
-  "Caduca en {0}:{1:00}": "Expires in {0}:{1:00}"
+  "Caduca en {0}:{1:00}": "Expires in {0}:{1:00}",
+  "[panel] El servidor lleva más de un minuto sin responder. Lo cierro.": "[panel] The server has not answered for over a minute. Closing it.",
+  "Ya tienes esa misma tarea a esa hora.": "You already have that same task at that time.",
+  "A {0} no le alcanza la memoria del servidor. Sube \"Memoria principal\" en Red y rendimiento.": "The server does not have enough memory for {0}. Raise \"Main memory\" in Network and speed.",
+  "Todos los lugares están reservados: nadie podrá entrar sin la clave de reserva. Cámbialo en \"Contraseñas y acceso\".": "Every slot is reserved: nobody can join without the reservation password. Change it in \"Passwords and access\"."
 }

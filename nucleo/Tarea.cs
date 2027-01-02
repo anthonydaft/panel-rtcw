@@ -39,6 +39,9 @@ public sealed class Tarea
         return Que is Encender or Apagar or Reiniciar or Copia && (Reloj != null || AlInicio && Que == Encender) && (AlInicio || Dias != 0) && (Que == Copia || Perfil != "");
     }
 
+    /// <summary>Hace lo mismo, con el mismo servidor y a la misma hora, algún día de la semana: juntas reiniciarían dos veces seguidas.</summary>
+    public bool Repite(Tarea t) => Que == t.Que && Perfil == t.Perfil && Hora == t.Hora && (AlInicio || (Dias & t.Dias) != 0);
+
     /// <summary>La próxima vez que toca; null si es al encender el PC o está apagada.</summary>
     public DateTime? Proxima(DateTime ahora)
     {

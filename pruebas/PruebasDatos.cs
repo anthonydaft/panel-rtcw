@@ -17,6 +17,16 @@ static class PruebasDatos
 
     public static void Logica(Action<string, bool, string?> ok)
     {
+        { var q = new Perfil { Edicion = "coop" }; q.Valores["com_hunkMegs"] = "256"; q.Valores["sv_hostname"] = new string('x', 5000); q.Valores["com_zoneMegs"] = "128"; q.Normalizar(); ok("perfil: la memoria con la que el coop no arranca pasa a la normal", q.Valor("com_hunkMegs") == "512" && q.Valor("com_zoneMegs") == "128", q.Valor("com_hunkMegs")); ok("perfil: los lugares reservados no pueden ser negativos", new[] { ("-1", "0"), ("3", "3"), ("999999999999", "8"), ("x", "x") }.All(x => { q.Valores["sv_privateClients"] = x.Item1; return q.Valor("sv_privateClients") == x.Item2; }), q.Valor("sv_privateClients")); ok("perfil: un texto larguísimo no llega al motor", q.GenerarCfg().Split('\n').All(l => l.Length < 250), null); }
+        var g = Path.Combine(Path.GetTempPath(), "PanelGuardar" + Environment.ProcessId + ".json");
+        try
+        {
+            Rutas.Guardar(g, "uno"); var lee = new FileStream(g, FileMode.Open, FileAccess.Read, FileShare.Read); _ = Task.Run(async () => { await Task.Delay(150); lee.Dispose(); }); Rutas.Guardar(g, "dós"); ok("guardar: espera a quien lo está leyendo y no deja restos", File.ReadAllText(g) == "dós" && !File.Exists(g + ".tmp"), null);
+            using (new FileStream(g, FileMode.Open, FileAccess.Read, FileShare.Read)) { var fallo = false; try { Rutas.Guardar(g, "tres"); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { fallo = true; } ok("guardar: si no puede, lo dice y el de antes sigue entero", fallo && File.ReadAllText(g) == "dós", null); }
+            var choca = 0; Parallel.For(0, 60, i => { try { Rutas.Guardar(g, new string('z', 2000)); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Interlocked.Increment(ref choca); } }); ok("guardar: 60 a la vez no chocan", choca == 0 && File.ReadAllText(g).Length == 2000, choca.ToString()); Rutas.Guardar(g, "dós");
+            var hilos = Enumerable.Range(0, 60).Select(i => new string((char)('a' + i % 26), 50_000)).ToArray(); bool roto = false; var va = true; var mira = Task.Run(() => { while (va) try { var t = File.ReadAllText(g); if (t.Length is not (3 or 50_000) || t.Distinct().Count() > 3) roto = true; } catch (IOException) { } catch (UnauthorizedAccessException) { } }); foreach (var t in hilos) Rutas.Guardar(g, t); va = false; mira.Wait(); ok("guardar: nadie lo ve nunca a medias, en 60 guardados", !roto, null);
+        }
+        finally { File.Delete(g); File.Delete(g + ".tmp"); }
         foreach (var t in new[] { "Q7", "Clave 1_x-!", "ñÑ€漢字", new string('k', 500) }) ok($"cifrado: ida y vuelta ({t[..Math.Min(8, t.Length)]})", Secretos.Cifrar(t) is var c && (t.Length < 4 ? c != t : !c.Contains(t)) && Secretos.Descifrar(c) == t, null);      // dos letras pueden salir por azar en el texto cifrado
         ok("cifrado: vacía sigue vacía y lo antiguo se lee igual", Secretos.Cifrar("") == "" && Secretos.Descifrar("vieja") == "vieja", null);
         var dado = Secretos.Cifrar("secreto"); ok("cifrado: dañado o de otro PC, no se inventa nada", Secretos.Descifrar("cifrado:no es base64") == null && Secretos.Descifrar(dado[..^8] + "AAAAAAA=") == null && Secretos.Descifrar("cifrado:" + Convert.ToBase64String(new byte[200])) == null, null);

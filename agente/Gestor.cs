@@ -68,10 +68,12 @@ public sealed partial class Gestor : IDisposable
     public Datos Vista() { lock (ojo) { var t = Datos.Escrito; if (vista == null || t != vistaDe || DateTime.UtcNow - t < TimeSpan.FromSeconds(1)) { vista = Releer(); vistaDe = t; } return vista; } }
     static Perfil Buscar(Datos d, string id) => d.Perfiles.FirstOrDefault(p => p.Id == id) ?? throw new InvalidOperationException(Tr("Ese servidor ya no existe."));
 
-    void Guardar(Datos d, Perfil p)
+    readonly Lock guarda = new();
+    /// <summary>Con la ventana abierta guarda ella. Si no, se cambia solo ese perfil sobre lo último guardado: dos servidores a la vez no se pisan.</summary>
+    void Guardar(Perfil p)
     {
-        var c = PanelCoop.Cambio.De(p);
-        if (HayVentana()) Perfil?.Invoke(c); else d.Guardar();
+        var c = PanelCoop.Cambio.De(p); if (HayVentana()) { Perfil?.Invoke(c); return; }
+        lock (guarda) { var d = Releer(); if (d.Perfiles.FirstOrDefault(x => x.Id == p.Id) is not { } q) return; c.En(q); d.Guardar(); }
     }
 
     /// <summary>Una acción a la vez por servidor, y queda anotada.</summary>
@@ -100,9 +102,9 @@ public sealed partial class Gestor : IDisposable
         await Hacer(id, quien, "mapa", async (s, d) =>
         {
             var p = Buscar(d, id); var m = MapaDe(d, p.Ed, mapa); p.Mapa = m.Id;
-            if (s.Servidor.Estado == Estado.Apagado) { Guardar(d, p); return m.Id; }
+            if (s.Servidor.Estado == Estado.Apagado) { Guardar(p); return m.Id; }
             Decir(s, Tr($"Cambiando a {m.Nombre} ({m.Id})..."), "Acento"); AvisarDeMapa(s, p, m);
-            if (!reiniciar && await s.Servidor.CambiarMapaEnVivo(m, p)) { vivo = true; Guardar(d, p); return m.Id; }
+            if (!reiniciar && await s.Servidor.CambiarMapaEnVivo(m, p)) { vivo = true; Guardar(p); return m.Id; }
             await s.Servidor.Detener(); await Arrancar(s, d, p); return m.Id;
         });
         return vivo;
@@ -126,8 +128,10 @@ public sealed partial class Gestor : IDisposable
         try
         {
             foreach (var t in Lugares.Separar(p, d.Perfiles, [.. Sitios.Where(x => x != s && x.Servidor.Estado != Estado.Apagado).Select(x => x.Servidor)])) Decir(s, t, "Acento");
-            Guardar(d, p); s.Usado = p; s.Habia = 0;
+            Guardar(p); s.Usado = p; s.Habia = 0;
             Decir(s, Tr($"Iniciando {mapa.Nombre} ({mapa.Id})..."), "Acento"); AvisarDeMapa(s, p, mapa);
+            if (p.Ed.Opciones.Any(o => o.Cvar == Edicion.Reservados) && int.TryParse(p.Valor(Edicion.Reservados), out var r) && int.TryParse(p.Valor(p.Ed.Cupo), out var cupo) && r >= cupo)
+                Decir(s, Tr("Todos los lugares están reservados: nadie podrá entrar sin la clave de reserva. Cámbialo en \"Contraseñas y acceso\"."), "Rojo");
             s.Servidor.Anfitrion = Red.Anfitrion(p); encendido = s.Servidor.Iniciar(carpeta, juego, p, mapa);
         }
         finally { reparto.Release(); }
@@ -143,7 +147,8 @@ public sealed partial class Gestor : IDisposable
     {
         try
         {
-            Decir(s, Tr($"El servidor se cerró solo (código {codigo})."), "Rojo"); Historial.Anotar("agente", "caida", s.Nombre, false, codigo.ToString());
+            if (codigo != -1) Decir(s, Tr($"El servidor se cerró solo (código {codigo})."), "Rojo");      // -1: lo cerró el panel por no responder, y ya lo dijo
+            Historial.Anotar("agente", "caida", s.Nombre, false, codigo.ToString());
             var ahora = DateTime.Now; s.Caidas.RemoveAll(c => c < ahora.AddMinutes(-1)); s.Caidas.Add(ahora);
             var d = await Task.Run(Releer); if (d.Perfiles.FirstOrDefault(p => p.Id == s.Perfil) is not { } p || cerrando) return;
             if (!p.Relanzar) { Avisador.Avisar(d, Avisador.Caida, Tr($"{p.Nombre} se cayó y está apagado.")); return; }

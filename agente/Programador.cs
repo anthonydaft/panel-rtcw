@@ -20,7 +20,7 @@ public sealed partial class Gestor
     void Hecha(Datos d, Tarea t, DateTime cuando)
     {
         ultimas[t.Id] = cuando; foreach (var k in ultimas.Keys.Where(k => d.Tareas.All(x => x.Id != k)).ToList()) ultimas.Remove(k);
-        try { File.WriteAllText(RutaTareas + ".tmp", JsonSerializer.Serialize(ultimas)); File.Move(RutaTareas + ".tmp", RutaTareas, true); }
+        try { Rutas.Guardar(RutaTareas, JsonSerializer.Serialize(ultimas)); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
     public TareaVista[] Tareas(Datos d) => [.. d.Tareas.Select(t => new TareaVista(t.Id, t.Proxima(reloj()), ultimas.TryGetValue(t.Id, out var u) ? u : null))];
@@ -29,7 +29,7 @@ public sealed partial class Gestor
     public async Task AlInicio()
     {
         var d = Releer();
-        foreach (var t in d.Tareas.Where(t => t.Activa && t.AlInicio)) await Ejecutar(d, t, reloj());
+        foreach (var t in d.Tareas.Where(t => t.Activa && t.AlInicio)) await Ejecutar(d, t);
     }
 
     /// <summary>Se llama cada pocos segundos: avisa en el chat de lo que viene y hace lo que toca.</summary>
@@ -67,7 +67,7 @@ public sealed partial class Gestor
                     if (!esperan.TryGetValue(t.Id, out var e)) { Anunciar(t, TimeSpan.FromMinutes(1), toca, ahora.AddMinutes(1)); continue; }
                     if (ahora < e.Hasta) continue;
                 }
-                esperan.Remove(t.Id); Hecha(d, t, ahora); await Ejecutar(d, t, ahora);
+                esperan.Remove(t.Id); Hecha(d, t, ahora); await Ejecutar(d, t);
             }
         }
         finally { pulso.Release(); }
@@ -88,7 +88,7 @@ public sealed partial class Gestor
         var s = De(t.Perfil); s.Servidor.Enviar("say " + PanelCoop.Perfil.Limpiar(texto)); Decir(s, texto + ".", "Acento");
     }
 
-    async Task Ejecutar(Datos d, Tarea t, DateTime ahora)
+    async Task Ejecutar(Datos d, Tarea t)
     {
         try
         {

@@ -93,7 +93,8 @@ public abstract class Edicion
 
     Opcion[]? deJuego;
     public Opcion[] DeJuego => deJuego ??= [.. OpcionesDeJuego.Where(o => Entradas.Any(e => !e.Servidor && !e.Comando && e.Nombre == o.Cvar))];
-    public string Ajustar(string cvar, string valor) => cvar == "rconPassword" ? Perfil.ValidaRcon(valor) : cvar == Cupo && double.TryParse(valor, CultureInfo.InvariantCulture, out var n) ? Math.Clamp((int)n, 1, CupoMaximo).ToString() : valor;
+    public string Ajustar(string cvar, string valor) => cvar == "rconPassword" ? Perfil.ValidaRcon(valor) : cvar == Cupo && double.TryParse(valor, CultureInfo.InvariantCulture, out var n) ? Math.Clamp((int)n, 1, CupoMaximo).ToString() : cvar == Reservados && double.TryParse(valor, CultureInfo.InvariantCulture, out var r) ? Math.Clamp((int)Math.Clamp(r, 0, 999), 0, CupoMaximo).ToString() : valor;
+    public const string Reservados = "sv_privateClients";
 
     // ---------- carpetas y archivos ----------
 
@@ -169,6 +170,8 @@ public abstract class Edicion
     public virtual bool ConWeb(Perfil p) => false;
     /// <summary>Una línea del registro que anuncia un mapa recién cargado.</summary>
     public virtual bool EsCargaDeMapa(string linea) => linea.StartsWith("Loading: maps/") && linea.EndsWith(".ents") || linea.StartsWith("InitGame:");
+    /// <summary>Variable que delata una partida parada tras cargar un mapa, el valor que tiene entonces y la orden que la pone en marcha; null si no pasa.</summary>
+    public virtual (string Variable, string Parada, string Orden)? Desatascar => null;
     /// <summary>¿Es un bot? El servidor los da en la misma lista que a las personas.</summary>
     public virtual bool EsBot(Jugador j) => false;
     public virtual string PatronJugadores => @"^\s*(\d+)\s+-?\d+\s+\S+\s+(.*?)\s+(\S+)\s+\d+\s*$";

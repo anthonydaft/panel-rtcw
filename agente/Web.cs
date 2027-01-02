@@ -8,6 +8,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Connections;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
@@ -28,7 +29,7 @@ public record CodigoWeb(string Codigo, int Segundos);
 /// </summary>
 public sealed partial class Web(Gestor gestor, string carpeta) : IDisposable
 {
-    public const int PuertoDeSerie = 47080, MaximoDispositivos = 20, Intentos = 10; const string Galleta = "__Host-panel";
+    public const int PuertoDeSerie = 47080, MaximoDispositivos = 20, Intentos = 10, PorVisitante = 40; const string Galleta = "__Host-panel";
     sealed class Ficha { public bool Activa { get; set; } public int Puerto { get; set; } = PuertoDeSerie; public string Certificado_pass { get; set; } = ""; public List<Dispositivo> Dispositivos { get; set; } = []; }
 
     readonly Lock llave = new(); readonly SemaphoreSlim turno = new(1); Ficha? ficha; WebApplication? app; X509Certificate2? cert; CancellationTokenSource corte = new(); string fallo = "";
@@ -52,7 +53,7 @@ public sealed partial class Web(Gestor gestor, string carpeta) : IDisposable
     Ficha Mia { get { lock (llave) return ficha ??= Leer(carpeta); } }
     void Guardar()
     {
-        lock (llave) { var tmp = Ruta(carpeta) + ".tmp"; File.WriteAllText(tmp, JsonSerializer.Serialize(Mia, Datos.Bonito)); File.Move(tmp, Ruta(carpeta), true); }
+        lock (llave) Rutas.Guardar(Ruta(carpeta), JsonSerializer.Serialize(Mia, Datos.Bonito));
     }
     public bool Activa => Mia.Activa;
 
@@ -74,7 +75,7 @@ public sealed partial class Web(Gestor gestor, string carpeta) : IDisposable
         await turno.WaitAsync();
         try
         {
-            if (puerto != 0 && puerto is < 1024 or > 65535) throw new InvalidOperationException(Tr("El puerto tiene que estar entre 1024 y 65535."));
+            if (puerto != 0 && puerto is < 1024 or > 65535) throw new InvalidOperationException(Tr("El puerto debe estar entre 1024 y 65535."));
             var f = Mia; if (app != null && (!si || puerto != 0 && puerto != f.Puerto)) await Parar();
             lock (llave) { f.Activa = si; if (puerto != 0) f.Puerto = puerto; codigo = null; Guardar(); }
             fallo = ""; if (si && app == null) await Arrancar(f.Puerto);
@@ -91,8 +92,8 @@ public sealed partial class Web(Gestor gestor, string carpeta) : IDisposable
             var b = WebApplication.CreateEmptyBuilder(new() { ApplicationName = "Panel RTCW" });
             b.WebHost.UseKestrelCore().UseKestrelHttpsConfiguration().ConfigureKestrel(k =>
             {
-                k.AddServerHeader = false; k.Limits.MaxRequestBodySize = 4096; k.Limits.MaxRequestHeadersTotalSize = 16384; k.Limits.MaxConcurrentConnections = 200; k.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(10);
-                k.Listen(Escucha, puerto, l => { l.Protocols = HttpProtocols.Http1AndHttp2; l.UseHttps(c, h => { h.SslProtocols = System.Security.Authentication.SslProtocols.Tls12 | System.Security.Authentication.SslProtocols.Tls13; h.HandshakeTimeout = TimeSpan.FromSeconds(6); }); });
+                k.AddServerHeader = false; k.Limits.MaxRequestBodySize = 4096; k.Limits.MaxRequestHeadersTotalSize = 16384; k.Limits.MaxConcurrentConnections = 400; k.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(10);
+                k.Listen(Escucha, puerto, l => { l.Protocols = HttpProtocols.Http1AndHttp2; l.Use(n => x => Portero(x, n)); l.UseHttps(c, h => { h.SslProtocols = System.Security.Authentication.SslProtocols.Tls12 | System.Security.Authentication.SslProtocols.Tls13; h.HandshakeTimeout = TimeSpan.FromSeconds(6); }); });
             });
             a = b.Build(); a.Run(Atender); await a.StartAsync(); app = a;
         }
@@ -101,6 +102,15 @@ public sealed partial class Web(Gestor gestor, string carpeta) : IDisposable
             if (a != null) await a.DisposeAsync();
             fallo = e is IOException or SocketException ? Tr($"El puerto {puerto} está ocupado. Elige otro.") : Tr("No se pudo encender la página: ") + e.Message;
         }
+    }
+    readonly ConcurrentDictionary<IPAddress, int> visitas = [];
+    /// <summary>Antes de cifrar nada: quien no es de la red no pasa, y uno solo no puede ocupar todas las conexiones y dejar fuera al resto.</summary>
+    async Task Portero(ConnectionContext x, ConnectionDelegate sigue)
+    {
+        if (x.RemoteEndPoint is not IPEndPoint { Address: var ip } || !EsCercana(ip)) { x.Abort(); return; }
+        int n = visitas.AddOrUpdate(ip, 1, (_, v) => v + 1);
+        try { if (n <= PorVisitante) await sigue(x); else x.Abort(); }
+        finally { if (visitas.AddOrUpdate(ip, 0, (_, v) => v - 1) <= 0) visitas.TryRemove(new(ip, 0)); }
     }
     async Task Parar()
     {

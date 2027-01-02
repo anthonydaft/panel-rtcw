@@ -831,7 +831,8 @@ public partial class Ventana : Window
             if (d.ShowDialog(this) != true) return;
             var n = Path.GetFileNameWithoutExtension(d.FileName); var b = n; int i = 2;
             while (datos.Perfiles.Any(p => p.Nombre.Equals(n, StringComparison.OrdinalIgnoreCase))) n = $"{b} {i++}";
-            var nuevo = Perfil.Importar(File.ReadAllText(d.FileName), n, Ed.Id); datos.Perfiles.Add(nuevo); VerServidor(nuevo);
+            try { var nuevo = Perfil.Importar(File.ReadAllText(d.FileName), n, Ed.Id); datos.Perfiles.Add(nuevo); VerServidor(nuevo); }
+            catch (Exception ex) when (DeArchivo(ex)) { Avisar(Rutas.Explicar(ex)); }
         })));
     }
 

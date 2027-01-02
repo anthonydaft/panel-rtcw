@@ -102,7 +102,7 @@ public sealed partial class Web
     {
         Luego("Servidores"), Luego("Actividad"), Luego("Sin conexión con el PC. Lo vuelvo a intentar..."), Luego("Reintentar"),
         Luego("Conectar este teléfono"), Luego("En el panel del PC abre \"Móvil\", crea un código y escríbelo aquí."), Luego("Código"), Luego("Nombre de este teléfono"), Luego("Conectar"), Luego("Mi teléfono"),
-        Luego("Encendido"), Luego("Apagado"), Luego("Iniciando..."), Luego("Deteniendo..."), Luego("Encender"), Luego("Detener"), Luego("Reiniciar"), Luego("Cambiar de mapa"), Luego("Cancelar"), Luego("Cerrar"),
+        Luego("Encendido"), Luego("Apagado"), Luego("Iniciando..."), Luego("Deteniendo..."), Luego("Iniciar"), Luego("Detener"), Luego("Reiniciar"), Luego("Cambiar de mapa"), Luego("Cancelar"), Luego("Cerrar"),
         Luego("¿Detener {0}?"), Luego("¿Reiniciar {0}? Los jugadores tendrán que volver a entrar."), Luego("Hay 1 jugador dentro."), Luego("Hay {0} jugadores dentro."), Luego("¿Expulsar a {0}? Podrá volver a entrar."), Luego("Expulsar"), Luego("¿Pasar a {0}?"), Luego("Cambiar"),
         Luego("{0} de {1} jugadores"), Luego("Jugadores"), Luego("Todavía no hay nadie."), Luego("Bot"), Luego("Ping {0}  ·  {1} puntos"), Luego("Procesador"), Luego("Memoria"), Luego("Puerto"),
         Luego("Mapa en vivo"), Luego("Por pisos"), Luego("Ver todo"), Luego("Nombres"), Luego("Registro"), Luego("El registro está vacío."), Luego("Buscar mapa"), Luego("Ningún mapa con ese nombre."), Luego("Esperando posiciones..."), Luego("Cargando el plano..."), Luego("Toca a un jugador para seguirlo."), Luego("Siguiendo a {0}"),

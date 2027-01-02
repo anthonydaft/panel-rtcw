@@ -128,6 +128,7 @@ public partial class Ventana
         var crear = Boton(Tr("Crear tarea"), () =>
         {
             if (!t.Normalizar()) { Avisar(t.Dias == 0 ? Tr("Elige al menos un día.") : Tr("Escribe la hora así: 05:00.")); return; }
+            if (datos.Tareas.Any(t.Repite)) { Avisar(Tr("Ya tienes esa misma tarea a esa hora.")); return; }
             t.Desde = DateTime.Now; datos.Tareas.Add(t); borrador = new() { Que = t.Que, Perfil = t.Perfil }; GuardarTareas();
         }, true); crear.HorizontalAlignment = HorizontalAlignment.Right; crear.Margin = new(0, 10, 0, 0); Pagina.Children.Add(crear);
     }

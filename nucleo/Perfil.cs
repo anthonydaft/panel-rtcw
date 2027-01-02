@@ -37,9 +37,11 @@ public class Perfil
 
     public string this[Opcion o]
     {
-        get => !Valores.TryGetValue(o.Cvar, out var v) ? o.Defecto : o.Cvar == "rconPassword" ? ValidaRcon(v) : o.Tipo is Tipo.Texto or Tipo.Clave ? Valido(v) : v;
+        get => !Valores.TryGetValue(o.Cvar, out var v) ? o.Defecto : o.Cvar == "rconPassword" ? Corto(ValidaRcon(v)) : o.Tipo is Tipo.Texto or Tipo.Clave ? Corto(Valido(v)) : o.Cvar == PanelCoop.Edicion.Reservados ? Ed.Ajustar(o.Cvar, v) : v;
         set => Valores[o.Cvar] = value;
     }
+    /// <summary>Un texto de 256 letras o más, que puede venir de un .cfg importado, impide al motor cargar cualquier mapa.</summary>
+    static string Corto(string s) => s.Length > 200 ? s[..200] : s;
     public string Valor(string cvar) => this[Ed.Opciones.First(o => o.Cvar == cvar)];
     [System.Text.Json.Serialization.JsonIgnore] public Edicion Ed => PanelCoop.Edicion.De(Edicion);
     /// <summary>Una opción que quizá este juego no tenga.</summary>
@@ -72,6 +74,8 @@ public class Perfil
         DireccionPublica ??= ""; DireccionWeb ??= "";
         Teclas = Sano(Teclas);
         Ed.Arreglar(this);
+        // Lo que se lee al abrir el motor tiene que ser uno de los valores con los que puede arrancar.
+        foreach (var o in Ed.Opciones.Where(o => o.Arranque && o.Lista != null && Valores.TryGetValue(o.Cvar, out var v) && o.Lista.All(x => x.Valor != v))) Valores.Remove(o.Cvar);
         foreach (var t in Ed.Trucos) Teclas.TryAdd(t.Cmd, t.Tecla);
     }
     /// <summary>Quita valores nulos y claves repetidas (gana la última).</summary>
@@ -290,11 +294,5 @@ public class Datos : IJsonOnSerializing
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException) { d.Esquema = venia; d.Aviso = Tr("No pude pasar tus perfiles al formato nuevo, así que siguen como estaban. ") + Rutas.Explicar(ex); }
         return d;
     }
-    public void Guardar()
-    {
-        var tmp = Ruta + ".tmp";
-        File.WriteAllText(tmp, Texto());
-        // El agente puede estar leyéndolo justo ahora.
-        for (int i = 0; ; i++) try { File.Move(tmp, Ruta, true); break; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { if (i >= 20) throw; Thread.Sleep(25); }
-    }
+    public void Guardar() => Rutas.Guardar(Ruta, Texto());
 }

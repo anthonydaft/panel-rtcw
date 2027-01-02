@@ -48,6 +48,8 @@ static class PruebasAgente
             var roto = new RedFalsa((_, _) => HttpStatusCode.NotFound); mal = null;
             using (var a = new Avisador(roto, [TimeSpan.FromMilliseconds(1)])) { a.Fallo += x => mal ??= x; a.Avisar(d, Avisador.Caida, "x"); await Hasta(() => mal != null); ok("avisos: si no llega lo cuenta, sin enseñar la dirección", mal is { } m && m.StartsWith("Discord") && !m.Contains("http"), mal); var p = await a.Probar(d, "prueba"); ok("avisos: la prueba dice cómo fue en cada sitio", p.Count == 3 && p[0].Fallo == "" && p[1].Fallo != "" && p[2].Fallo != "", string.Join("|", p)); }
 
+            Tarea Rep(string h, int dias, string que = Tarea.Reiniciar) => new() { Perfil = "x", Hora = h, Dias = dias, Que = que }; ok("tarea: reconoce una repetida, pero no la de otro día u otra acción", Rep("05:00", 127).Repite(Rep("05:00", 1)) && !Rep("05:00", 1).Repite(Rep("05:00", 2)) && !Rep("05:00", 1).Repite(Rep("05:01", 1)) && !Rep("05:00", 1).Repite(Rep("05:00", 1, Tarea.Apagar)), null);
+
             // ---------- programador, con reloj inventado ----------
             d.Avisos.Clear(); d.Avisos[Avisador.Windows] = "0"; var copia = new Tarea { Que = Tarea.Copia, Hora = "05:00", Desde = lunes }; d.Tareas = [copia]; d.Guardar(); var hora = lunes; int Copias() => Respaldos.Lista().Count(c => c.Motivo == Respaldos.Programada);
             using (var g = new Gestor(new Avisador(red), () => hora))
@@ -74,6 +76,18 @@ static class PruebasAgente
                 rei.SiHayGente = Tarea.Saltar; d.Guardar(); dia = dia.AddDays(1); await Ve(dia); gente = 0; await Ve(dia.AddMinutes(2)); ok("programador: o se lo salta", Hecha() == dia && g.Historial.Leer(1)[0].Detalle.Contains("se saltó"), null); g.Simulada = null; hora = hora.AddDays(1);
                 ok("bots: no cuentan como personas", Juegos.Mp.EsBot(new("[BOT]Grog", 0, 0)) && !Juegos.Mp.EsBot(new("Ana", 0, 0)) && !Juegos.Coop.EsBot(new("[BOT]x", 0, 0)), null);
                 d.Tareas = [new() { Perfil = new string('a', 32), Hora = "06:00", Desde = hora }]; d.Guardar(); hora = hora.Date.AddHours(6); await g.Pulso(); ok("programador: una tarea de un servidor borrado no molesta", g.Activos.Length == 0, null);
+            }
+
+            // ---------- varios a la vez, sin ventana ----------
+            using (var g = new Gestor(new Avisador(red)))
+            {
+                var fallos = new List<string>(); int perdidos = 0; var tres = Datos.Cargar().Perfiles.DistinctBy(p => p.Edicion).ToArray();
+                for (int v = 0; v < 12; v++)
+                {
+                    var quiere = tres.Select(p => (p.Id, Mapa: p.Ed.Mapas[v % 4].Id)).ToArray(); await Task.WhenAll(quiere.Select(q => Task.Run(async () => { try { await g.CambiarMapa(q.Id, q.Mapa, false, "ventana"); } catch (InvalidOperationException e) { lock (fallos) fallos.Add(e.Message); } })));
+                    var hay = Datos.Cargar(); perdidos += quiere.Count(q => hay.Perfiles.First(p => p.Id == q.Id).Mapa != q.Mapa);
+                }
+                ok("agente: tres servidores guardan a la vez sin chocar ni pisarse", fallos.Count == 0 && perdidos == 0, $"{perdidos} perdidos; {fallos.FirstOrDefault()}"); d = Datos.Cargar();
             }
 
             // ---------- dos guardados seguidos ----------

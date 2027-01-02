@@ -16,15 +16,15 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Panel RTCW")]
 [assembly: AssemblyCompany("Anthonydaft")]
 [assembly: AssemblyCopyright("Copyright (C) 2026 Anthonydaft. GPL-3.0-or-later")]
-[assembly: AssemblyVersion("2.7.0.0")]
-[assembly: AssemblyFileVersion("2.7.0.0")]
+[assembly: AssemblyVersion("2.7.1.0")]
+[assembly: AssemblyFileVersion("2.7.1.0")]
 
 class Problema : Exception { public Problema(string m) : base(m) { } }
 
 /// <summary>Instala, actualiza y quita el panel. Solo para el usuario actual: no necesita permisos de administrador.</summary>
 static class Motor
 {
-    public const string Version = "2.7.0", Nombre = "Panel RTCW", Exe = "PanelRTCW.exe", Quitador = "Desinstalar.exe", Marca = "instalado.txt", Lista = "archivos.txt", Habla = "idioma.txt";
+    public const string Version = "2.7.1", Nombre = "Panel RTCW", Exe = "PanelRTCW.exe", Quitador = "Desinstalar.exe", Marca = "instalado.txt", Lista = "archivos.txt", Habla = "idioma.txt";
     const string Clave = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\PanelRTCW";
 
     /// <summary>El idioma con el que se instaló; si no, el de Windows. El panel empieza con el mismo.</summary>
